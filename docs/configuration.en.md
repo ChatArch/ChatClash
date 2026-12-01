@@ -8,7 +8,7 @@
 
 ## Fields and precedence {#fields}
 
-The canonical provider alias and storage directory are lowercase `chatclash`.
+The provider aliases `chatclash` and `clash` share the lowercase `chatclash` storage directory.
 
 | Field | Default / purpose | Sensitive |
 | --- | --- | --- |
@@ -23,22 +23,22 @@ The default active file is `~/.chatarch/envs/chatclash/.env`; named profiles are
 
 ## Initialization and automation {#initialize}
 
-Prefer interactive input on first setup:
+For first setup, use the complete configure and start flow:
 
 ```bash
-chatclash init -i
-chatenv cat -t chatclash
-chatclash sub status -I
+clash setup -i
+clash setup --dry-run -I
+chatenv cat -t clash
 ```
 
 `cat` masks sensitive fields by default. For automation, inject environment variables through a trusted secret manager and pass their **names**, not secret values in command arguments:
 
 ```bash
-chatclash init --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
 chatclash sub set --url-env CHATCLASH_SUBSCRIPTION_URL -I
 ```
 
-`-i` forces interactive input; `-I` disables prompts. `--yes` does not supply missing configuration or bypass validation. `init`, `sub set`, and ChatEnv writes do not automatically reload Mihomo.
+`setup` displays effective values first, showing only presence for secrets; existing secrets are never echoed again. Precedence is explicit options > process environment > active ChatEnv > defaults. `-i` forces interactive input, `-I` disables prompts, and `CHATARCH_AUTO_PROMPT` controls automatic prompting. `--no-start` configures and validates without a runtime readiness claim. `init`, `sub set`, and ChatEnv writes alone do not reload Mihomo.
 
 ## Select and import profiles {#profiles}
 

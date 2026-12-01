@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.11 - 2026-12-01
+
+### 新增与改进
+
+- 增加 `clash` 可执行入口与 ChatEnv 别名，保留 `chatclash` 命令和原配置目录。
+- 增加 `clash setup` 一次完成配置、安装、订阅校验与启动；先展示脱敏配置，交互补齐缺失输入，并拒绝隐式重启已有运行时。
+- 增加 Linux Bash 与 Windows PowerShell 一键脚本，uv、Python、缓存与专用环境均位于 `CHATARCH_HOME`。
+- 更新双语安装文档、真实 CLI 树及安装入口测试；支持无写入 `--dry-run` 和仅配置校验的 `--no-start`。
+
 ## 0.1.10 - 2026-09-30
 
 ### Added

@@ -9,7 +9,7 @@ class ChatClashConfig(BaseEnvConfig):
     """Operator config owned by ChatClash and stored through ChatEnv."""
 
     _title = "ChatClash"
-    _aliases = ["chatclash"]
+    _aliases = ["chatclash", "clash"]
     _storage_dir = "chatclash"
 
     CHATCLASH_HOME = EnvField(

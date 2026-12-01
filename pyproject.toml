@@ -23,6 +23,7 @@ Source = "https://github.com/ChatArch/ChatClash"
 
 [project.scripts]
 chatclash = "chatclash.cli:main"
+clash = "chatclash.cli:main"
 
 [project.entry-points."chatenv.configs"]
 chatclash = "chatclash.config"

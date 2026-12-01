@@ -17,47 +17,29 @@ ChatClash 是 ChatArch 的单机代理管理工具：用 Python CLI 管理独立
 
 ## 安装与首次运行
 
-先完成标准 `chatuv setup`。使用同一虚拟环境的解释器，避免系统/用户安装混用：
+Linux（需要 `curl` 和可用的用户级 systemd 会话）：
 
 ```bash
-~/.chatarch/venv/bin/python -m pip install -U chatclash
-~/.chatarch/venv/bin/python -m pip check
-~/.chatarch/venv/bin/chatclash --version
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
-ChatClash 与 ChatEnv 必须装在同一解释器中。旧应用的 `chatstyle<0.2` 约束可能与必需的 ChatStyle 0.2 冲突；定向升级兼容包或隔离旧环境，不要降级 ChatStyle 或用 `--no-deps`。
-
-下面假设该环境的 `bin`（Windows 为 `Scripts`）已加入 `PATH`。Linux 使用用户级 systemd；Windows 用当前用户下的受控 Mihomo 进程，不要求管理员权限。**新安装的 HTTP/SOCKS 代理只绑定 loopback；若改为 LAN/非 loopback 监听，ChatClash 会要求已配置代理认证。生成的 controller 仍只绑定 `127.0.0.1:9090`，但没有 secret；代理认证也不能保护它。旧配置可能仍使用 `:9090` 或其他外部绑定，升级后刷新生成配置并限制可信管理入口。**
-
-```bash
-chatclash init -i
-chatclash mihomo install --daemon
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash status -I
-chatenv test -t chatclash
-```
-
-`init` 不是已有部署的升级命令；`install --daemon` 不启动服务。`chatenv test` 会联网测试代理。需要转换器时先看[对应流程](docs/operations.md#converter)。
-
-### Windows 首次运行
-
-完整的 PowerShell 安装、隐藏输入订阅、联网检查和恢复步骤见 [Windows 使用指南](docs/windows.md)。订阅只在交互提示中输入，不要写进命令历史、脚本或 issue。
-
-在 PowerShell 中使用同一 ChatArch 环境安装，`mihomo install` 会选择 Windows x64 或 arm64 ZIP 资产并校验发布元数据提供的 SHA-256（如有）。Windows 不需要也不会安装 systemd unit：
+Windows（在 PowerShell 终端中运行）：
 
 ```powershell
-chatclash init -i
-chatclash mihomo install -I
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash proxy system show -I
-chatclash proxy system enable -I
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-只有 `mihomo status` 显示运行且 `proxy system show` 的 `ready: yes` 时，`proxy system enable` 才会写当前用户的 Windows 手动代理，并先备份原值及 WinINet 的有效连接模式；完成后用 `chatclash proxy system disable -I` 恢复。临时 PowerShell 会话用 `chatclash proxy env --shell powershell -I`；长期用户环境变量须显式 `--persist --no-mask`，并用 `--restore` 恢复。详见[运行与维护](docs/operations.md#windows)。
+脚本无需预装 Python：将 uv、Python、专用 CLI 环境和缓存放在有效 `CHATARCH_HOME`（默认 `~/.chatarch`）下，安装固定的 `chatclash==0.1.11`，然后调用该环境的 `clash setup`。脚本不改 `PATH`，会打印实际 launcher 的完整路径。下载后单独运行脚本也可以；交互时要保留终端标准输入。
+
+`clash setup` 先显示有效 ChatEnv 字段：普通值直接显示，订阅和认证只显示 `present` / `<not set>`。已有秘密默认沿用；只提示缺失的可恢复输入。`-i` 强制允许交互，`-I` 禁止提示，`CHATARCH_AUTO_PROMPT` 仍按 ChatStyle 规则生效。自动化从环境变量名读取秘密：
+
+```bash
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
+clash setup --dry-run -I
+clash setup --no-start -I
+```
+
+首次执行仅在缺失时初始化本地配置和安装 Mihomo，再刷新并校验订阅，最后启动服务。Linux 默认使用用户级 systemd；Windows 使用当前用户的受控进程。`--no-start` 只完成配置和校验，不宣称运行时已启动。已有运行中的 Mihomo 会被明确拒绝，不会隐式重启。`chatclash setup` 与 `clash setup` 等价。macOS 运行时不支持，`setup` 会在写入或下载前报错。`init` 仍是初始化命令，不应用于升级已有部署。新安装的代理只监听 loopback；管理端口固定在 `127.0.0.1:9090`，不受代理认证保护。需要转换器时先看[对应流程](docs/operations.md#converter)。
 
 ## 哪一层发生变化？
 
@@ -101,6 +83,7 @@ chatclash
 │   │   ├── enable [--dry-run] [--interactive]  # Enable Windows proxy for the ready local loopback HTTP listener.
 │   │   └── show [--interactive]  # Show Windows current-user proxy status without changing it.
 │   └── validate [--dry-run] [--interactive]  # Validate the current active Mihomo config.
+├── setup [--home HOME] [--home-env HOME-ENV] [--url-env URL-ENV] [--proxy-auth-env PROXY-AUTH-ENV] [--subconverter-url-env SUBCONVERTER-URL-ENV] [--daemon] [--no-start] [--dry-run] [--interactive]  # Configure, install, validate, and start this machine in one command.
 ├── status [--interactive]  # Show this machine's ChatClash status.
 └── sub [--interactive]  # Manage subscription-backed runtime config.
     ├── converter [--interactive]  # Install and manage the local subscription converter service.

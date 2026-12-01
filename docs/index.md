@@ -6,7 +6,7 @@
 
 - **安装与依赖**
 
-    选择同一 Python 环境，处理 ChatStyle 版本冲突，首次部署 Linux 服务。
+    一条命令安装配置 Linux 或 Windows；也可查看已有 Python 环境的依赖冲突。
 
     [开始安装](installation.md)
 
@@ -47,7 +47,7 @@
 - 新安装的 HTTP/SOCKS 只监听 loopback；改为 LAN/非 loopback 会在未配置认证时被拒绝。新生成配置将无 secret 的 controller 绑定到 `127.0.0.1:9090`。代理认证不保护管理端口；旧 `:9090` 配置升级后要刷新生成配置，并限制可信网络/防火墙入口。
 - 订阅地址、认证、生成配置与备份都可能包含秘密。默认脱敏输出仅供查看，不要打印未脱敏导出或完整转换 URL。
 - `sub update` 不自动重载；引擎升级不自动重启；Python 包升级不替换引擎。
-- 当前引擎安装和服务生命周期面向 Linux，不承诺 macOS/Windows 引擎支持。
+- 引擎安装和生命周期支持 Linux 与 Windows；macOS 运行时目前不受支持。
 
 ## CLI 树
 
@@ -80,6 +80,7 @@ chatclash
 │   │   ├── enable  # Enable Windows proxy for the ready local loopback HTTP listener.
 │   │   └── show  # Show Windows current-user proxy status without changing it.
 │   └── validate  # Validate the current active Mihomo config.
+├── setup  # Configure, install, validate, and start this machine in one command.
 ├── status  # Show this machine's ChatClash status.
 └── sub  # Manage subscription-backed runtime config.
     ├── converter  # Install and manage the local subscription converter service.

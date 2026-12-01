@@ -1,43 +1,26 @@
 # Windows Guide
 
-ChatClash 0.1.10 supports user-level Mihomo on Windows x64/arm64. Run these commands in a regular PowerShell window without elevation. This guide contains no real subscription URLs, node passwords, or tokens.
+ChatClash 0.1.11 supports a current-user Mihomo process on Windows x64/arm64. Run in a normal PowerShell terminal without elevation.
 
-## Install the CLI
-
-Assuming uv and the default ChatArch virtual environment are available (adjust paths for a custom home):
+## One-command install and setup
 
 ```powershell
-$chatarchPython = "$env:USERPROFILE\.chatarch\venv\Scripts\python.exe"
-uv pip install --python $chatarchPython --upgrade "chatclash==0.1.10"
-uv pip check --python $chatarchPython
-$env:Path = "$env:USERPROFILE\.chatarch\venv\Scripts;$env:Path"
-chatclash --version
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-Expect `0.1.10`. If pip is installed in that environment, `& $chatarchPython -m pip install --upgrade "chatclash==0.1.10"` also works. ChatClash and ChatEnv must share an interpreter. Installing the Python package does not install the engine or enable Windows proxy settings.
+The script installs uv, Python, and a dedicated CLI venv under effective `CHATARCH_HOME`, then runs `clash setup`. It leaves PATH and Windows system proxy unchanged and prints the exact launcher path. `--dry-run` makes no downloads or writes; `--no-start` configures and validates only. Run with terminal stdin attached for hidden subscription input. You can also download to a new temporary file and execute it separately.
 
-## Import your subscription
+## Subscription and runtime
+
+`clash setup` shows effective ChatEnv keys first, displaying only presence for subscription and authentication. It prompts secretly for a missing subscription and preserves existing secrets by default. Leave the converter URL empty when the subscription is already Clash YAML. The candidate subscription is validated before startup; failures stop later steps. A running Mihomo is refused without an implicit restart.
 
 ```powershell
-chatclash init -i
+clash setup --dry-run -I
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL -I
+clash mihomo status -I
 ```
 
-Paste your subscription into the hidden `Subscription URL` prompt. `Proxy authentication` protects your local proxy listener; it is not a subscription node password. Leave it empty for local loopback-only use. Leave `Subconverter base URL` empty when the subscription already supplies Clash YAML.
-
-ChatEnv stores the subscription in the current user's active profile. Runtime configuration and node credentials default to `~/.chatarch/chatclash`, subject to custom `CHATARCH_HOME` / `CHATCLASH_HOME`. Do not upload those directories, backups, raw logs, or screenshots to Git, issues, or tickets. Windows file privacy relies on directory ACLs: use your private user directory. Use `init` for first deployment only; repeating it can reset machine-local settings.
-
-Run commands individually. Resolve errors before proceeding, especially before enabling the system proxy:
-
-```powershell
-chatclash mihomo install -I
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash mihomo status -I
-chatenv test -t chatclash -I
-```
-
-Installation selects a Windows ZIP. `start` waits for the HTTP listener and `status` should report `running: yes`. Verify connectivity before continuing. The DIRECT configuration from `init --local-only` does not demonstrate working subscription nodes. Skip installation if the engine is already present.
+Subscriptions and node credentials default to `~/.chatarch/chatclash` and the active ChatEnv profile. Do not upload these directories, backups, or raw logs. `init` resets local layout and is for first initialization only, not upgrades. Windows file privacy depends on the user directory ACL. After startup, enable the system proxy explicitly if needed.
 
 ## Enable Windows proxy
 

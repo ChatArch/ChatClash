@@ -1,43 +1,26 @@
 # Windows 使用指南
 
-ChatClash 0.1.10 支持 Windows x64/arm64 的用户级 Mihomo。以下命令在普通 PowerShell 中执行，不需要管理员权限。本文没有真实订阅地址、节点密码或令牌。
+ChatClash 0.1.11 支持 Windows x64/arm64 当前用户的 Mihomo 进程。普通 PowerShell 即可运行，无需管理员权限。
 
-## 安装 CLI
-
-假设已准备好默认 ChatArch 虚拟环境和 uv；若使用自定义目录，相应替换路径：
+## 一条命令安装与配置
 
 ```powershell
-$chatarchPython = "$env:USERPROFILE\.chatarch\venv\Scripts\python.exe"
-uv pip install --python $chatarchPython --upgrade "chatclash==0.1.10"
-uv pip check --python $chatarchPython
-$env:Path = "$env:USERPROFILE\.chatarch\venv\Scripts;$env:Path"
-chatclash --version
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-预期版本为 `0.1.10`。如果环境已安装 pip，也可用 `& $chatarchPython -m pip install --upgrade "chatclash==0.1.10"`。CLI 和 ChatEnv 必须安装到同一个解释器。安装 Python 包不会自动安装 Mihomo，也不会开启系统代理。
+脚本在有效 `CHATARCH_HOME` 下安装 uv、Python 和专用 CLI 环境，随后执行 `clash setup`。它不会修改 PATH 或系统代理，会打印 launcher 的完整路径。`--dry-run` 不下载或写入；`--no-start` 只配置并校验。脚本要从终端运行，以便隐藏订阅输入可以读取标准输入。也可先下载到新建的临时文件再执行。
 
-## 首次导入订阅
+## 订阅和运行时
+
+`clash setup` 先显示 ChatEnv 的有效字段，订阅和认证只显示是否设置。缺少订阅时会隐藏提示；已有秘密默认沿用。订阅已是 Clash YAML 时，转换器 URL 留空。启动前安装器会校验订阅，失败时不会继续启动。已有 Mihomo 运行中时明确拒绝，不隐式重启。
 
 ```powershell
-chatclash init -i
+clash setup --dry-run -I
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL -I
+clash mihomo status -I
 ```
 
-在隐藏的 `Subscription URL` 提示中粘贴自己的订阅。`Proxy authentication` 是本机代理入口认证，不是订阅的节点密码；仅本机 loopback 使用时可以留空。订阅已提供 Clash YAML 时，`Subconverter base URL` 留空。
-
-订阅由 ChatEnv 保存在当前用户的活动配置中；Mihomo 配置和节点凭据默认保存在 `~/.chatarch/chatclash`，也可能随自定义 `CHATARCH_HOME` / `CHATCLASH_HOME` 改变。不要把这些目录、备份、原始日志或截图上传到 Git、issue 或工单；Windows 文件保护依赖所在目录的 ACL，应放在自己的私有用户目录中。`init` 仅用于首次初始化，已有部署不要重复运行以免重置本机参数。
-
-逐条运行；某条命令失败时先解决错误，不要继续启用系统代理：
-
-```powershell
-chatclash mihomo install -I
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash mihomo status -I
-chatenv test -t chatclash -I
-```
-
-安装器自动选择 Windows ZIP。`start` 等待 HTTP 端口就绪，`status` 应显示 `running: yes`。联网检查成功后才继续下一节；`init --local-only` 生成的 DIRECT 配置不等于已经有可用订阅节点。若引擎已安装，无需重复 `install`。
+订阅和节点凭据默认保存在 `~/.chatarch/chatclash` 及 ChatEnv 活动配置中。不要上传这些目录、备份或原始日志。`init` 会重置本机布局，只用于首次初始化，不用于升级。Windows 文件隐私依赖用户目录 ACL。启动完成后，可按下一节显式开启系统代理。
 
 ## 启用 Windows 系统代理
 

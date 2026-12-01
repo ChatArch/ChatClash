@@ -1,26 +1,33 @@
 # 安装与依赖
 
-| 你的场景 | 推荐路径 |
-| --- | --- |
-| 已使用 ChatArch | 在 ChatUV 建立的共享环境中安装 |
-| 老应用约束冲突 | 定向升级兼容版本，或隔离旧应用 |
-| 首次部署代理 | 安装 Python CLI 后，另行安装 Linux Mihomo 引擎 |
+## 一条命令安装与配置 {#install}
 
-## 安装 Python CLI {#install}
-
-需要 Python 3.10 或更高版本。先按 ChatArch 的标准流程完成 `chatuv setup`，再使用同一个解释器安装和检查：
+Linux（需要 `curl` 与用户级 systemd）：
 
 ```bash
-~/.chatarch/venv/bin/python -m pip install -U chatclash
-~/.chatarch/venv/bin/python -m pip check
-~/.chatarch/venv/bin/chatclash --version
-~/.chatarch/venv/bin/chatclash --tree
-~/.chatarch/venv/bin/chatenv cat -t chatclash
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
-上面使用默认 `CHATARCH_HOME=~/.chatarch`。如果自定义了 ChatArch 根目录，请对应替换路径。后续示例假设该环境的 `bin` 已在 `PATH` 中；不确定时使用完整路径，不要混用系统 Python、用户 site-packages 和其他虚拟环境。普通用户不需要源码 checkout 或 editable 安装。
+Windows PowerShell：
 
-ChatClash 通过 `chatenv.configs` 入口点 `chatclash = chatclash.config` 注册配置提供者。**ChatClash 与 ChatEnv 必须装在同一个解释器/虚拟环境中**；仅把两个可执行文件都加入 `PATH` 不足以保证发现。
+```powershell
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+```
+
+脚本不要求预装 Python。它们在有效 `CHATARCH_HOME`（默认 `~/.chatarch`）下安装 uv、Python 3.12、专用 ChatClash 环境和缓存，固定安装 `chatclash==0.1.11`，最后调用真正安装的 `clash setup`。保留终端标准输入，以便隐藏提示可接收订阅。脚本不改 PATH，会打印 launcher 完整路径。`scripts/install.sh --dry-run` 和 `scripts/install.ps1 --dry-run` 都只展示计划；`--help` 不下载。无 systemd 会话时，Linux 可用 `--no-start` 只配置和校验（默认不安装用户服务），之后需显式安排运行方式。
+
+CLI 从活动 ChatEnv 配置和进程环境变量读取有效值，先显示字段和安全值，再提示缺少的输入。订阅与代理认证只显示 `present` / `<not set>`，按 Enter 保留已有秘密。显式选项 > 进程环境 > 活动配置 > 默认值。正常执行仅创建缺少的本地配置、安装缺少的 Mihomo，引擎验证订阅候选后更新活动 YAML，最后启动；运行中的服务会被拒绝，不隐式重启。`--no-start` 只配置和校验，不进行运行时就绪检查。macOS 的运行时不受支持，setup 在写入或下载前退出。
+
+```bash
+clash setup --dry-run -I
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
+```
+
+`chatclash setup` 与 `clash setup` 等价。`-i` 强制交互，`-I` 禁止提示；`CHATARCH_AUTO_PROMPT` 控制自动提示。秘密通过变量名选项传入，避免出现在命令行参数中。`init` 仍会重写本地布局，只适用于首次初始化，不是升级路径。
+
+## 已有 Python 环境的手动安装
+
+如果已有兼容环境，可在该环境安装 `chatclash==0.1.11` 并运行 `clash setup`。ChatClash 与 ChatEnv 必须在同一个解释器/虚拟环境中，才能发现 `chatenv.configs` 提供者。别名 `clash` 使用同一 `chatclash` 配置目录。普通用户不需要源码 checkout。
 
 ## 依赖冲突 {#dependencies}
 
@@ -29,8 +36,8 @@ ChatClash 通过 `chatenv.configs` 入口点 `chatclash = chatclash.config` 注�
 部分旧版 `chatgh`、`chatup`、`chatvideo`、`chatzulip` 约束 `chatstyle<0.2`，不能与此范围共存。以同一解释器的检查结果为准：
 
 ```bash
-~/.chatarch/venv/bin/python -m pip check
-~/.chatarch/venv/bin/python -m pip show chatclash chatenv chatstyle
+~/.chatarch/bin/uv pip check --python ~/.chatarch/venvs/chatclash/bin/python
+~/.chatarch/bin/uv pip show --python ~/.chatarch/venvs/chatclash/bin/python chatclash chatenv chatstyle
 ```
 
 | 检查结果 | 处理方法 |
@@ -40,31 +47,11 @@ ChatClash 通过 `chatenv.configs` 入口点 `chatclash = chatclash.config` 注�
 | 安装成功但仍报告冲突 | 环境尚未修复，不要把安装退出码当作兼容证明 |
 | ChatEnv 找不到 `chatclash` | 核对两者所属解释器，确保提供者装在 ChatEnv 所在环境 |
 
-不要用 `--no-deps` 绕过解析，也不要强行降级 ChatStyle。共享环境中避免无差别升级全部应用。专用环境可放在 `~/.chatarch/venvs/chatclash/`，其中同时安装 `chatclash` 和 `chatenv`，并始终使用该环境的命令。
+不要用 `--no-deps` 绕过解析，也不要强行降级 ChatStyle。共享环境中避免无差别升级全部应用。引导脚本默认使用 `~/.chatarch/venvs/chatclash/` 专用环境（Windows 为 `Scripts` 目录）；始终使用实际打印的 launcher 路径。
 
-## 首次部署 Linux 服务 {#first-deployment}
+## 首次运行与边界 {#first-deployment}
 
-Python 包安装不等于引擎安装。当前引擎安装器选择 Linux amd64/arm64 资产，守护服务使用 Linux 用户级 systemd；不要把 Python 包的可安装性理解为 macOS/Windows 引擎与服务支持。
-
-**启动前先限制网络入口。** 新安装的代理默认仅监听 loopback；若通过 `proxy set --bind-host` 改为 LAN/非 loopback，未配置的 `CHATCLASH_PROXY_AUTH` 会让生成操作失败而不写入配置。新生成配置将无 secret 的管理端口绑定为 `127.0.0.1:9090`。旧 `:9090` 配置需在升级后刷新生成配置；无论何种绑定，都不能直接暴露公网。代理认证不保护管理端口。
-
-```bash
-chatclash init -i
-chatclash mihomo install --daemon
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash status -I
-chatenv test -t chatclash
-```
-
-- `init -i` 通过交互输入订阅和 `user:password` 形式的代理认证，避免把秘密放进命令历史。
-- `install --daemon` 安装引擎并写入、启用用户级 unit，**不会启动服务**。需要可用的用户 systemd 会话。
-- 必须先安装引擎再 `sub update`，以便在替换配置前完成校验；不要以跳过校验作为日常安装路径。
-- `chatenv test` 会请求外部站点验证代理连通性，不是纯离线配置检查。
-- `init` 会重写本地布局/端口配置，不是日常升级命令；已有部署不要重复初始化来“升级”。
-
-如果订阅需要转换器，先按[运维：订阅转换器](operations.md#converter)配置；下载失败不表示应该先启动尚未校验的代理。
+`clash setup` 按顺序完成配置、引擎安装、订阅更新与校验、启动。Linux 需要可用的用户级 systemd，会安装用户 unit；Windows 使用受控进程，不安装 systemd unit。新代理默认只监听 loopback；非 loopback 绑定要求认证。生成的 controller 固定在 `127.0.0.1:9090`，代理认证不保护 controller。已有部署要显式处理运行中的服务，避免无意重启。需要转换器时先按[运维说明](operations.md#converter)配置。
 
 ## 升级哪个组件？ {#upgrade}
 

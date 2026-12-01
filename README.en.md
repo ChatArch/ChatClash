@@ -17,47 +17,29 @@ ChatClash is a single-machine ChatArch proxy toolkit: a Python CLI manages the s
 
 ## Install and deploy
 
-Complete standard `chatuv setup` first. Use the same virtual environment's interpreter rather than mixing system and user installations:
+Linux (requires `curl` and a working user systemd session):
 
 ```bash
-~/.chatarch/venv/bin/python -m pip install -U chatclash
-~/.chatarch/venv/bin/python -m pip check
-~/.chatarch/venv/bin/chatclash --version
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
-ChatClash and ChatEnv must share an interpreter. Legacy applications requiring `chatstyle<0.2` can conflict with the required ChatStyle 0.2 series. Upgrade compatible packages selectively or isolate legacy environments; do not downgrade ChatStyle or use `--no-deps`.
-
-The following assumes that environment's `bin` (or `Scripts` on Windows) is on `PATH`. Linux uses user-level systemd; Windows uses a managed process for the current user and needs no elevation. **New HTTP/SOCKS installations bind only to loopback; changing to a LAN/non-loopback listener requires configured proxy authentication. Generated configuration still binds the controller only to `127.0.0.1:9090`, but it has no secret and proxy authentication does not protect it. Older configuration can still use `:9090` or another external bind: refresh generated configuration after upgrading and restrict management access.**
-
-```bash
-chatclash init -i
-chatclash mihomo install --daemon
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash status -I
-chatenv test -t chatclash
-```
-
-`init` is not an existing deployment's upgrade command. `install --daemon` does not start the service. `chatenv test` performs online proxy checks. See the [converter procedure](docs/operations.en.md#converter) when needed.
-
-### First run on Windows
-
-See the [Windows Guide](docs/windows.en.md) for PowerShell installation, hidden subscription input, online checks, and recovery. Enter subscriptions only at the interactive prompt, not in command history, scripts, or issues.
-
-In PowerShell, install into the same ChatArch environment. `mihomo install` selects the Windows x64/arm64 ZIP asset and verifies a release-provided SHA-256 digest when one is available. Windows neither needs nor installs a systemd unit:
+Windows (run in a PowerShell terminal):
 
 ```powershell
-chatclash init -i
-chatclash mihomo install -I
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash proxy system show -I
-chatclash proxy system enable -I
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-`proxy system enable` writes the current-user Windows manual proxy only after `mihomo status` is running and `proxy system show` reports `ready: yes`, and backs up its prior values plus the effective WinINet connection mode for `chatclash proxy system disable -I`. For a temporary session use `chatclash proxy env --shell powershell -I`; persistent user variables require explicit `--persist --no-mask` and can be restored with `--restore`. See [Operations](docs/operations.en.md#windows).
+No preinstalled Python is needed. The scripts place uv, Python, a dedicated CLI venv, and cache under effective `CHATARCH_HOME` (default `~/.chatarch`), install pinned `chatclash==0.1.11`, then run that environment's `clash setup`. They leave `PATH` unchanged and print the exact launcher path. You can also download and run the script separately; keep terminal stdin attached for interactive secrets.
+
+`clash setup` first shows effective ChatEnv keys: safe values are shown, while the subscription and authentication display only `present` / `<not set>`. Existing secrets are preserved by default; prompts cover only missing recoverable inputs. `-i` forces interactive mode, `-I` disables prompts, and `CHATARCH_AUTO_PROMPT` follows ChatStyle behavior. Automation names environment variables instead of passing secret values in argv:
+
+```bash
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
+clash setup --dry-run -I
+clash setup --no-start -I
+```
+
+Setup initializes the local config and installs Mihomo only when missing, refreshes and validates the subscription, then starts the runtime. Linux defaults to a user systemd service; Windows uses a managed current-user process. `--no-start` prepares and validates without claiming that the runtime is running. An already running Mihomo is refused without an implicit restart. `chatclash setup` is equivalent to `clash setup`. macOS runtime setup is unsupported and fails before writes/downloads. `init` remains an initializer, not an upgrade path. New proxy listeners bind to loopback; the management endpoint is fixed at `127.0.0.1:9090` and is not protected by proxy authentication. See the [converter procedure](docs/operations.en.md#converter) when needed.
 
 ## Which layer changes?
 
@@ -101,6 +83,7 @@ chatclash
 │   │   ├── enable  # Enable Windows proxy for the ready local loopback HTTP listener.
 │   │   └── show  # Show Windows current-user proxy status without changing it.
 │   └── validate  # Validate the current active Mihomo config.
+├── setup  # Configure, install, validate, and start this machine in one command.
 ├── status  # Show this machine's ChatClash status.
 └── sub  # Manage subscription-backed runtime config.
     ├── converter  # Install and manage the local subscription converter service.

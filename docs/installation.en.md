@@ -1,26 +1,33 @@
 # Installation and Dependencies
 
-| Your situation | Recommended route |
-| --- | --- |
-| Existing ChatArch installation | Install into the shared environment created by ChatUV |
-| Conflicting legacy applications | Upgrade compatible packages selectively, or isolate legacy applications |
-| First proxy deployment | Install the Python CLI, then install the Linux Mihomo engine separately |
+## One-command install and setup {#install}
 
-## Install the Python CLI {#install}
-
-Python 3.10 or later is required. Complete the standard ChatArch `chatuv setup` procedure, then use the same interpreter for installation and checks:
+Linux (requires `curl` and a user systemd session):
 
 ```bash
-~/.chatarch/venv/bin/python -m pip install -U chatclash
-~/.chatarch/venv/bin/python -m pip check
-~/.chatarch/venv/bin/chatclash --version
-~/.chatarch/venv/bin/chatclash --tree
-~/.chatarch/venv/bin/chatenv cat -t chatclash
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
-These paths assume the default `CHATARCH_HOME=~/.chatarch`; adjust them for a custom ChatArch root. Later examples assume this environment's `bin` is on `PATH`. Use absolute paths when unsure, and do not mix system Python, user site-packages, and unrelated virtual environments. End users do not need a source checkout or an editable install.
+Windows PowerShell:
 
-ChatClash registers the `chatclash = chatclash.config` provider in the `chatenv.configs` entry-point group. **ChatClash and ChatEnv must be installed in the same interpreter/virtual environment.** Having both executables on `PATH` is not enough for discovery.
+```powershell
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+```
+
+No preinstalled Python is needed. The scripts put uv, Python 3.12, a dedicated ChatClash venv, and cache under effective `CHATARCH_HOME` (default `~/.chatarch`), install pinned `chatclash==0.1.11`, and call the installed `clash setup`. Keep terminal stdin attached so hidden subscription prompts can read it. The scripts leave PATH unchanged and print the exact launcher path. `scripts/install.sh --dry-run` and `scripts/install.ps1 --dry-run` only show a plan; `--help` does not download. Without a user systemd session, Linux can use `--no-start` (which skips user-service installation by default) to configure and validate, then arrange runtime startup explicitly.
+
+The CLI reads effective values from the active ChatEnv profile and process environment, shows keys and safe values first, and prompts for missing inputs. Subscription and authentication show only `present` / `<not set>`; Enter preserves existing secrets. Precedence is explicit options > process environment > active profile > defaults. Normal setup creates only missing local config, installs Mihomo only if absent, validates the candidate subscription before updating active YAML, then starts the runtime. A running service is refused without an implicit restart. `--no-start` configures and validates without a runtime readiness claim. macOS runtime setup is unsupported and exits before writes or downloads.
+
+```bash
+clash setup --dry-run -I
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
+```
+
+`chatclash setup` is equivalent to `clash setup`. `-i` forces interaction and `-I` disables prompts; `CHATARCH_AUTO_PROMPT` controls automatic prompts. Use variable-name options for secrets so values stay out of argv. `init` still rewrites local layout and is only for first initialization, not an upgrade path.
+
+## Manual install in an existing Python environment
+
+If you already have a compatible environment, install `chatclash==0.1.11` there and run `clash setup`. ChatClash and ChatEnv must share an interpreter/venv for `chatenv.configs` discovery. The `clash` alias uses the same `chatclash` profile directory. End users do not need a source checkout.
 
 ## Dependency conflicts {#dependencies}
 
@@ -29,8 +36,8 @@ The compatibility ranges include `chatstyle>=0.2.0,<0.3.0` and `chatenv>=0.2.11,
 Some older releases of `chatgh`, `chatup`, `chatvideo`, and `chatzulip` require `chatstyle<0.2`, which cannot coexist with that range. Check the actual environment:
 
 ```bash
-~/.chatarch/venv/bin/python -m pip check
-~/.chatarch/venv/bin/python -m pip show chatclash chatenv chatstyle
+~/.chatarch/bin/uv pip check --python ~/.chatarch/venvs/chatclash/bin/python
+~/.chatarch/bin/uv pip show --python ~/.chatarch/venvs/chatclash/bin/python chatclash chatenv chatstyle
 ```
 
 | Result | Action |
@@ -40,31 +47,11 @@ Some older releases of `chatgh`, `chatup`, `chatvideo`, and `chatzulip` require 
 | Installation succeeds but conflicts remain | The environment is not repaired; installer success is not compatibility evidence |
 | ChatEnv cannot find `chatclash` | Check interpreter ownership and install the provider in ChatEnv's environment |
 
-Do not bypass resolution with `--no-deps` or force a ChatStyle downgrade. Avoid blanket upgrades of every shared application. A dedicated environment can live at `~/.chatarch/venvs/chatclash/`; install both `chatclash` and `chatenv` there and consistently use its executables.
+Do not bypass resolution with `--no-deps` or force a ChatStyle downgrade. Avoid blanket upgrades of every shared application. The bootstrap uses `~/.chatarch/venvs/chatclash/` by default (`Scripts` on Windows); consistently use the launcher path it prints.
 
-## First Linux service deployment {#first-deployment}
+## First run and boundaries {#first-deployment}
 
-Installing the Python package does not install the engine. The engine installer selects Linux amd64/arm64 assets; daemon management uses Linux user-level systemd. Python package installability does not imply macOS/Windows engine or service support.
-
-**Restrict network access before starting.** New proxy installations listen only on loopback. If `proxy set --bind-host` changes the listener to LAN/non-loopback, a missing `CHATCLASH_PROXY_AUTH` makes generation fail without writing configuration. New generated configuration binds the no-secret management endpoint to `127.0.0.1:9090`; refresh legacy `:9090` configuration after upgrading. Never expose any controller bind directly to the Internet. Proxy authentication does not protect the controller.
-
-```bash
-chatclash init -i
-chatclash mihomo install --daemon
-chatclash sub update -I
-chatclash proxy validate -I
-chatclash mihomo start -I
-chatclash status -I
-chatenv test -t chatclash
-```
-
-- `init -i` collects the subscription and `user:password` proxy credentials interactively, keeping secrets out of command history.
-- `install --daemon` installs the engine and writes/enables a user unit; it **does not start the service**. A working user systemd session is required.
-- Install the engine before `sub update` so validation can run before configuration replacement. Do not make validation bypass the normal setup path.
-- `chatenv test` requests external sites to check proxy connectivity; it is not an offline schema check.
-- `init` rewrites local layout/port settings. It is not an upgrade command; do not reinitialize an existing deployment to upgrade it.
-
-If the subscription needs a converter, follow [Operations: subscription converter](operations.md#converter) first. Download failure is not a reason to start an unvalidated proxy.
+`clash setup` configures, installs the engine, refreshes and validates the subscription, then starts the runtime. Linux needs a working user systemd session and installs a user unit; Windows uses a managed process without a systemd unit. New proxy listeners bind to loopback; non-loopback binds require authentication. The generated controller is fixed at `127.0.0.1:9090`, and proxy authentication does not protect it. Handle an already running service explicitly to avoid unintended restarts. Configure a converter first if needed; see [Operations](operations.md#converter).
 
 ## Which component is upgraded? {#upgrade}
 

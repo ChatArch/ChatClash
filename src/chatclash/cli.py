@@ -95,6 +95,17 @@ INIT_SCHEMA = CommandSchema(
     ),
 )
 
+SETUP_SCHEMA = CommandSchema(
+    name="chatclash-setup",
+    fields=(
+        CommandField(
+            "subscription_url", "Subscription URL", required=True, sensitive=True,
+            missing_message="CHATCLASH_SUBSCRIPTION_URL is required; provide --url-env or run interactively.",
+        ),
+        CommandField("proxy_auth", "Proxy authentication user:password", sensitive=True, prompt_if_missing=True),
+    ),
+)
+
 
 SUB_URL_SCHEMA = CommandSchema(
     name="chatclash-sub-url",
@@ -142,6 +153,74 @@ def main(interactive: bool | None) -> None:
     """Manage this machine's ChatClash runtime and subscription config."""
 
     _resolve_no_input_interactive(interactive)
+
+
+def _named_env(name: str | None) -> str | None:
+    if name is None:
+        return None
+    if not name.isidentifier():
+        raise ValueError("environment variable name is invalid")
+    value = os.getenv(name)
+    if value is None:
+        raise ValueError(f"environment variable not set: {name}")
+    return value
+
+
+@main.command(name="setup")
+@click.option("--home", type=click.Path(path_type=Path, file_okay=False), default=None)
+@click.option("--home-env", default=None, help="Environment variable containing the runtime home path.")
+@click.option("--url-env", default=None, help="Environment variable containing the subscription URL.")
+@click.option("--proxy-auth-env", default=None, help="Environment variable containing proxy authentication.")
+@click.option("--subconverter-url-env", default=None, help="Environment variable containing the converter base URL.")
+@click.option("--daemon/--no-daemon", default=None, help="Use a Linux systemd user service (default on Linux).")
+@click.option("--no-start", is_flag=True, help="Prepare and validate without starting Mihomo.")
+@click.option("--dry-run", is_flag=True, help="Show the full plan without prompting, writing, downloading, or starting.")
+@add_interactive_option
+def setup_command(
+    home: Path | None, home_env: str | None, url_env: str | None,
+    proxy_auth_env: str | None, subconverter_url_env: str | None,
+    daemon: bool | None, no_start: bool, dry_run: bool, interactive: bool | None,
+) -> None:
+    """Configure, install, validate, and start this machine in one command."""
+    from .setup import plan_setup, run_setup
+
+    try:
+        selected_home = _named_env(home_env) if home_env else home
+        selected_url = _named_env(url_env)
+        selected_auth = _named_env(proxy_auth_env)
+        selected_converter = _named_env(subconverter_url_env)
+        current = plan_setup(
+            home=selected_home, subscription_url=selected_url,
+            proxy_auth=selected_auth, subconverter_url=selected_converter,
+            no_start=no_start, daemon=daemon,
+        )
+        click.echo("Effective ChatEnv configuration:")
+        _echo_lines(current.summary_lines())
+        if not dry_run:
+            values = resolve_command_inputs(
+                schema=SETUP_SCHEMA,
+                provided={
+                    "subscription_url": selected_url if selected_url is not None else current.subscription_url,
+                    "proxy_auth": selected_auth if selected_auth is not None else current.proxy_auth,
+                },
+                interactive=interactive,
+                usage="Usage: clash setup [--url-env NAME] [--proxy-auth-env NAME] [-i|-I]",
+            )
+            selected_url = values["subscription_url"]
+            selected_auth = values["proxy_auth"]
+        plan = plan_setup(
+            home=selected_home, subscription_url=selected_url,
+            proxy_auth=selected_auth, subconverter_url=selected_converter,
+            no_start=no_start, daemon=daemon,
+        )
+        _echo_lines(plan.plan_lines())
+        if dry_run:
+            render_success("dry-run only; no files changed or processes started")
+            return
+        _echo_lines(run_setup(plan))
+        render_success("configuration ready; runtime not started" if no_start else "ChatClash runtime started")
+    except Exception as exc:
+        _fail(exc)
 
 
 @main.command(name="init")

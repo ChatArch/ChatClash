@@ -6,7 +6,7 @@ Use the Python CLI to manage the separate Mihomo engine on the current machine. 
 
 - **Installation and dependencies**
 
-    Choose one Python environment, resolve ChatStyle conflicts, and make a first Linux service deployment.
+    Install and configure Linux or Windows in one command, or inspect dependency conflicts in an existing Python environment.
 
     [Start installation](installation.md)
 
@@ -47,7 +47,7 @@ Use the Python CLI to manage the separate Mihomo engine on the current machine. 
 - New HTTP/SOCKS installations listen only on loopback; a LAN/non-loopback bind is rejected until authentication is configured. New generated configuration binds the no-secret controller to `127.0.0.1:9090`. Proxy authentication does not protect management access: refresh old `:9090` configuration after upgrading and use a trusted network/firewall boundary.
 - Subscription URLs, authentication, generated configuration, and backups can contain secrets. Masked output is for inspection only; do not print unmasked exports or full conversion URLs.
 - `sub update` does not reload the engine; an engine upgrade does not restart it; a Python package upgrade does not replace the engine.
-- Engine installation and service lifecycle currently target Linux. No macOS/Windows engine-service support is promised.
+- Engine installation and lifecycle support Linux and Windows; macOS runtime setup remains unsupported.
 
 ## Command output
 

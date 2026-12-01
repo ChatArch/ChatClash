@@ -23,14 +23,13 @@ OLD_TOP_LEVEL = {
     "ip-api",
     "logs",
     "restart",
-    "setup",
     "subscription",
     "up",
     "update",
     "verify",
     "check",
 }
-TARGET_TOP_LEVEL = {"init", "status", "sub", "proxy", "mihomo"}
+TARGET_TOP_LEVEL = {"init", "setup", "status", "sub", "proxy", "mihomo"}
 
 
 def _help_command_names(output: str) -> set[str]:
@@ -803,6 +802,7 @@ def test_all_public_commands_expose_shared_interactive_option():
         ["proxy"],
         ["mihomo"],
         ["init"],
+        ["setup"],
         ["status"],
         ["sub", "set"],
         ["sub", "status"],
@@ -839,7 +839,7 @@ def test_all_public_commands_expose_shared_interactive_option():
 def test_top_level_version_works():
     result = CliRunner().invoke(main, ["--version"])
     assert result.exit_code == 0
-    assert "0.1.10" in result.output
+    assert "0.1.11" in result.output
 
 
 def test_top_level_help_mentions_shared_tree_options():

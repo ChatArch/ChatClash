@@ -31,6 +31,9 @@ jobs:
           chatclash --version
           chatclash --tree
           chatclash --tree-brief
+          clash --version
+          clash --tree
+          clash setup --dry-run -I
       - run: python -m build
       - run: python -m twine check dist/*
       - name: Built wheel and ChatEnv provider smoke
@@ -45,7 +48,7 @@ jobs:
           subprocess.check_call([str(python), "-m", "pip", "check"])
           env = os.environ.copy()
           env["CHATARCH_HOME"] = str(root / "test-home")
-          for cli, args in [("chatclash", ["--version"]), ("chatclash", ["--tree"]), ("chatclash", ["--tree-brief"]), ("chatenv", ["list", "-t", "chatclash"])]:
+          for cli, args in [("chatclash", ["--version"]), ("chatclash", ["--tree"]), ("chatclash", ["--tree-brief"]), ("clash", ["--version"]), ("clash", ["--tree"]), ("clash", ["setup", "--dry-run", "-I"]), ("chatenv", ["list", "-t", "chatclash"]), ("chatenv", ["list", "-t", "clash"])]:
               subprocess.check_call([str(root / "bin" / cli), *args], cwd=root, env=env)
           PY
       - run: mkdocs build --strict
@@ -68,5 +71,8 @@ jobs:
           chatclash --tree
           chatclash proxy system --help
           chatclash proxy env --shell powershell --help
+          clash --version
+          clash setup --dry-run -I
+          ./scripts/install.ps1 --dry-run
       - run: python -m build
       - run: python -m twine check dist/*

@@ -29,6 +29,7 @@ chatclash
 │   │   ├── enable [--dry-run] [--interactive]  # Enable Windows proxy for the ready local loopback HTTP listener.
 │   │   └── show [--interactive]  # Show Windows current-user proxy status without changing it.
 │   └── validate [--dry-run] [--interactive]  # Validate the current active Mihomo config.
+├── setup [--home HOME] [--home-env HOME-ENV] [--url-env URL-ENV] [--proxy-auth-env PROXY-AUTH-ENV] [--subconverter-url-env SUBCONVERTER-URL-ENV] [--daemon] [--no-start] [--dry-run] [--interactive]  # Configure, install, validate, and start this machine in one command.
 ├── status [--interactive]  # Show this machine's ChatClash status.
 └── sub [--interactive]  # Manage subscription-backed runtime config.
     ├── converter [--interactive]  # Install and manage the local subscription converter service.

@@ -8,7 +8,7 @@
 
 ## 字段与优先级 {#fields}
 
-提供者别名和存储目录统一为小写 `chatclash`。
+提供者别名为 `chatclash` 和 `clash`，共用小写 `chatclash` 存储目录。
 
 | 字段 | 默认值 / 用途 | 敏感 |
 | --- | --- | --- |
@@ -23,22 +23,22 @@
 
 ## 初始化与自动化 {#initialize}
 
-首次使用优先交互输入：
+首次使用优先运行完整的配置与启动流程：
 
 ```bash
-chatclash init -i
-chatenv cat -t chatclash
-chatclash sub status -I
+clash setup -i
+clash setup --dry-run -I
+chatenv cat -t clash
 ```
 
 `cat` 默认脱敏。自动化应由受控的秘密管理工具注入环境变量，再按**变量名**传入，而不是将值写进命令参数：
 
 ```bash
-chatclash init --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
+clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROXY_AUTH -I
 chatclash sub set --url-env CHATCLASH_SUBSCRIPTION_URL -I
 ```
 
-`-i` 强制交互，`-I` 禁止提示。`--yes` 不会补齐缺少的配置或绕过校验。`init`、`sub set`、ChatEnv 写入都不会自动重载 Mihomo。
+`setup` 先显示有效值，秘密只显示是否已设置；已有秘密不会再次显示。显式选项 > 进程环境 > 活动 ChatEnv > 默认值。`-i` 强制交互，`-I` 禁止提示，`CHATARCH_AUTO_PROMPT` 控制自动提示。`--no-start` 会配置和校验，但不会声明运行时已就绪。`init`、`sub set`、ChatEnv 写入本身不会自动重载 Mihomo。
 
 ## 切换与导入配置 {#profiles}
 

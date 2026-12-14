@@ -20,6 +20,12 @@ chatclash
 │   ├── stop [--dry-run] [--interactive]  # Stop the local Mihomo runtime.
 │   ├── uninstall [--dry-run] [--daemon] [--interactive]  # Uninstall the local Mihomo binary.
 │   └── update [--repo REPO] [--version VERSION] [--dry-run] [--interactive]  # Update the local Mihomo binary.
+├── provider [--env-profile PROFILE] [--base-url BASE-URL] [--timeout TIMEOUT] [--interactive]  # Log in to an SSPanel provider and manage its account session.
+│   ├── account [--json] [--interactive]  # Read membership, balance and traffic quota summaries.
+│   ├── checkin [--json] [--interactive]  # Check in once; an explicit already-checked-in result also succeeds.
+│   ├── login [--credentials-file CREDENTIALS-FILE] [--email-env EMAIL-ENV] [--password-env PASSWORD-ENV] [--otp-env OTP-ENV] [--no-save] [--json] [--interactive]  # Establish a fresh session using account credentials.
+│   ├── logout [--json] [--interactive]  # Remove the selected local session; leave its credentials configured.
+│   └── status [--json] [--interactive]  # Verify the selected account's saved session online.
 ├── proxy [--interactive]  # Show and update local proxy endpoint settings.
 │   ├── env [--no-mask] [--shell SHELL-NAME] [--persist] [--restore] [--dry-run] [--interactive]  # Print shell proxy environment exports.
 │   ├── set [--http-port HTTP-PORT-VALUE] [--socks-port SOCKS-PORT-VALUE] [--controller-port CONTROLLER-PORT-VALUE] [--bind-host BIND-HOST] [--proxy-host PROXY-HOST-VALUE] [--dry-run] [--yes] [--interactive]  # Update local proxy listener settings and re-render active config.
@@ -44,6 +50,14 @@ chatclash
     ├── update [--dry-run] [--no-validate] [--fetch-proxy FETCH-PROXY] [--interactive]  # Refresh the runtime config from the configured subscription.
     └── url [SUBSCRIPTION-URL] [--subconverter-url SUBCONVERTER-URL] [--show] [--interactive]  # Build a subconverter URL for the configured subscription.
 ```
+
+## Command groups { #groups }
+
+| Goal | Commands |
+| --- | --- |
+| [Install and configure the engine](installation.md) | `setup`, `init` |
+| [Manage the proxy and its subscription](operations.md) | `status`, `proxy`, `mihomo`, `sub` |
+| [Manage an SSPanel account and check in](provider.md) | `provider` |
 
 ## Update contract
 

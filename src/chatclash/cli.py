@@ -39,6 +39,7 @@ from .mihomo import (
     get_mihomo_status,
 )
 from .paths import initialize_home, read_local_config
+from .provider_cli import provider_group
 from .proxy import get_proxy_endpoints, get_proxy_env, proxy_auth_status, set_proxy_auth, set_proxy_config
 from .status import get_status
 from .subscription import (
@@ -885,6 +886,9 @@ def mihomo_logs(tail: int, dry_run: bool, interactive: bool | None) -> None:
     _echo_lines(result.lines)
     if result.dry_run:
         render_success("dry-run only; no files changed")
+
+
+main.add_command(provider_group)
 
 
 if __name__ == "__main__":

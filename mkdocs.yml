@@ -33,6 +33,7 @@ plugins:
             CLI 树: CLI Tree
             CLI 设计: CLI Design
             发版: Release
+            服务商账号: Provider Accounts
 
 extra:
   alternate:
@@ -58,4 +59,5 @@ nav:
   - 运行与维护: operations.md
   - CLI 树: cli-tree.md
   - CLI 设计: cli-design.md
+  - 服务商账号: provider.md
   - 发版: release.md

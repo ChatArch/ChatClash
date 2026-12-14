@@ -5,16 +5,16 @@
 Linux（需要 `curl` 与用户级 systemd）：
 
 ```bash
-bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
 Windows PowerShell：
 
 ```powershell
-$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-脚本不要求预装 Python。它们在有效 `CHATARCH_HOME`（默认 `~/.chatarch`）下安装 uv、Python 3.12、专用 ChatClash 环境和缓存，固定安装 `chatclash==0.1.11`，最后调用真正安装的 `clash setup`。保留终端标准输入，以便隐藏提示可接收订阅。脚本不改 PATH，会打印 launcher 完整路径。`scripts/install.sh --dry-run` 和 `scripts/install.ps1 --dry-run` 都只展示计划；`--help` 不下载。无 systemd 会话时，Linux 可用 `--no-start` 只配置和校验（默认不安装用户服务），之后需显式安排运行方式。
+脚本不要求预装 Python。它们在有效 `CHATARCH_HOME`（默认 `~/.chatarch`）下安装 uv、Python 3.12、专用 ChatClash 环境和缓存，固定安装 `chatclash==0.1.12`，最后调用真正安装的 `clash setup`。保留终端标准输入，以便隐藏提示可接收订阅。脚本不改 PATH，会打印 launcher 完整路径。`scripts/install.sh --dry-run` 和 `scripts/install.ps1 --dry-run` 都只展示计划；`--help` 不下载。无 systemd 会话时，Linux 可用 `--no-start` 只配置和校验（默认不安装用户服务），之后需显式安排运行方式。
 
 CLI 从活动 ChatEnv 配置和进程环境变量读取有效值，先显示字段和安全值，再提示缺少的输入。订阅与代理认证只显示 `present` / `<not set>`，按 Enter 保留已有秘密。显式选项 > 进程环境 > 活动配置 > 默认值。正常执行仅创建缺少的本地配置、安装缺少的 Mihomo，引擎验证订阅候选后更新活动 YAML，最后启动；运行中的服务会被拒绝，不隐式重启。`--no-start` 只配置和校验，不进行运行时就绪检查。macOS 的运行时不受支持，setup 在写入或下载前退出。
 
@@ -27,11 +27,11 @@ clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROX
 
 ## 已有 Python 环境的手动安装
 
-如果已有兼容环境，可在该环境安装 `chatclash==0.1.11` 并运行 `clash setup`。ChatClash 与 ChatEnv 必须在同一个解释器/虚拟环境中，才能发现 `chatenv.configs` 提供者。别名 `clash` 使用同一 `chatclash` 配置目录。普通用户不需要源码 checkout。
+如果已有兼容环境，可在该环境安装 `chatclash==0.1.12` 并运行 `clash setup`。ChatClash 与 ChatEnv 必须在同一个解释器/虚拟环境中，才能发现 `chatenv.configs` 提供者。别名 `clash` 使用同一 `chatclash` 配置目录。普通用户不需要源码 checkout。
 
 ## 依赖冲突 {#dependencies}
 
-当前兼容范围包括 `chatstyle>=0.2.0,<0.3.0` 和 `chatenv>=0.2.11,<0.3.0`。ChatStyle 0.2 的共享命令树接口是必需依赖，不应降回旧版。
+当前兼容范围包括 `chatstyle>=0.2.0,<0.3.0` 和 `chatenv>=0.2.15,<0.3.0`。ChatStyle 0.2 的共享命令树接口是必需依赖，不应降回旧版。
 
 部分旧版 `chatgh`、`chatup`、`chatvideo`、`chatzulip` 约束 `chatstyle<0.2`，不能与此范围共存。以同一解释器的检查结果为准：
 

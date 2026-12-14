@@ -1,11 +1,11 @@
 # Windows 使用指南
 
-ChatClash 0.1.11 支持 Windows x64/arm64 当前用户的 Mihomo 进程。普通 PowerShell 即可运行，无需管理员权限。
+ChatClash 0.1.12 支持 Windows x64/arm64 当前用户的 Mihomo 进程。普通 PowerShell 即可运行，无需管理员权限。
 
 ## 一条命令安装与配置
 
 ```powershell
-$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
 脚本在有效 `CHATARCH_HOME` 下安装 uv、Python 和专用 CLI 环境，随后执行 `clash setup`。它不会修改 PATH 或系统代理，会打印 launcher 的完整路径。`--dry-run` 不下载或写入；`--no-start` 只配置并校验。脚本要从终端运行，以便隐藏订阅输入可以读取标准输入。也可先下载到新建的临时文件再执行。

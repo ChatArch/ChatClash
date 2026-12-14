@@ -21,7 +21,7 @@ def test_mkdocs_material_renderer_and_public_docs_contract():
     assert "mkdocs-static-i18n" in pyproject
     assert "mkdocs-material>=9.5,<9.7" in pyproject
     assert "chatstyle>=0.2.0,<0.3.0" in pyproject
-    assert "chatenv>=0.2.11,<0.3.0" in pyproject
+    assert "chatenv>=0.2.15,<0.3.0" in pyproject
 
     assert "pymdownx.emoji" in mkdocs
     assert "emoji_index: !!python/name:material.extensions.emoji.twemoji" in mkdocs
@@ -32,7 +32,7 @@ def test_mkdocs_material_renderer_and_public_docs_contract():
     assert Path("docs/index.en.md").exists()
     assert Path("docs/cli-tree.md").exists()
     assert Path("docs/cli-tree.en.md").exists()
-    for stem in ("installation", "configuration", "operations", "cli-design", "release"):
+    for stem in ("installation", "configuration", "operations", "provider", "cli-design", "release"):
         assert Path(f"docs/{stem}.md").exists()
         assert Path(f"docs/{stem}.en.md").exists()
         assert f"{stem}.md" in mkdocs
@@ -57,6 +57,19 @@ def test_documented_trees_match_registered_full_and_brief_output():
         assert _text_block(path) == full.output.strip(), path
     for path in ["README.en.md", "docs/index.md"]:
         assert _text_block(path) == brief.output.strip(), path
+
+
+def test_provider_guides_cover_profile_login_and_checkin():
+    for language in ("", ".en"):
+        readme = Path(f"README{language}.md").read_text(encoding="utf-8")
+        index = Path(f"docs/index{language}.md").read_text(encoding="utf-8")
+        guide = Path(f"docs/provider{language}.md").read_text(encoding="utf-8")
+        assert f"(docs/provider{language}.md)" in readme
+        assert "(provider.md)" in index
+        for command in ("login", "status", "account", "checkin", "logout"):
+            assert f"provider {command}" in guide
+        assert "--no-save" in guide
+        assert "already_checked_in" in guide
 
 
 def test_no_literal_material_icon_tokens_in_source_docs():

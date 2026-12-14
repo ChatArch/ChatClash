@@ -46,7 +46,7 @@ def test_bash_propagates_native_uv_failure(tmp_path):
 
 def test_powershell_script_has_safe_parser_and_pinned_package():
     text = POWERSHELL.read_text(encoding="utf-8")
-    assert 'chatclash==0.1.11' in text
+    assert 'chatclash==0.1.12' in text
     assert '--dry-run' in text
     assert '--no-start' in text
     assert 'unknown option' in text

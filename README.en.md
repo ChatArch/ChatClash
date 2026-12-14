@@ -13,6 +13,7 @@ ChatClash is a single-machine ChatArch proxy toolkit: a Python CLI manages the s
 | Set subscription, authentication, home, or profiles | [Configuration and ChatEnv](docs/configuration.en.md) |
 | Refresh subscriptions, reload configuration, upgrade the engine | [Operations](docs/operations.en.md) |
 | Use an authenticated proxy for one command | [Safe proxy exports](docs/operations.en.md#proxy-env) |
+| Log in, check traffic quotas, or check in daily | [Provider accounts](docs/provider.en.md) |
 | Find commands, options, and boundaries | [CLI Tree](docs/cli-tree.en.md) · [Design](docs/cli-design.en.md) |
 
 ## Install and deploy
@@ -20,16 +21,16 @@ ChatClash is a single-machine ChatArch proxy toolkit: a Python CLI manages the s
 Linux (requires `curl` and a working user systemd session):
 
 ```bash
-bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
 Windows (run in a PowerShell terminal):
 
 ```powershell
-$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.11/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-No preinstalled Python is needed. The scripts place uv, Python, a dedicated CLI venv, and cache under effective `CHATARCH_HOME` (default `~/.chatarch`), install pinned `chatclash==0.1.11`, then run that environment's `clash setup`. They leave `PATH` unchanged and print the exact launcher path. You can also download and run the script separately; keep terminal stdin attached for interactive secrets.
+No preinstalled Python is needed. The scripts place uv, Python, a dedicated CLI venv, and cache under effective `CHATARCH_HOME` (default `~/.chatarch`), install pinned `chatclash==0.1.12`, then run that environment's `clash setup`. They leave `PATH` unchanged and print the exact launcher path. You can also download and run the script separately; keep terminal stdin attached for interactive secrets.
 
 `clash setup` first shows effective ChatEnv keys: safe values are shown, while the subscription and authentication display only `present` / `<not set>`. Existing secrets are preserved by default; prompts cover only missing recoverable inputs. `-i` forces interactive mode, `-I` disables prompts, and `CHATARCH_AUTO_PROMPT` follows ChatStyle behavior. Automation names environment variables instead of passing secret values in argv:
 
@@ -40,6 +41,19 @@ clash setup --no-start -I
 ```
 
 Setup initializes the local config and installs Mihomo only when missing, refreshes and validates the subscription, then starts the runtime. Linux defaults to a user systemd service; Windows uses a managed current-user process. `--no-start` prepares and validates without claiming that the runtime is running. An already running Mihomo is refused without an implicit restart. `chatclash setup` is equivalent to `clash setup`. macOS runtime setup is unsupported and fails before writes/downloads. `init` remains an initializer, not an upgrade path. New proxy listeners bind to loopback; the management endpoint is fixed at `127.0.0.1:9090` and is not protected by proxy authentication. See the [converter procedure](docs/operations.en.md#converter) when needed.
+
+## Provider accounts and daily check-in
+
+For account access alone, install the CLI with `python -m pip install chatclash`. You can skip Mihomo setup. The default provider is XMRth. Use an existing credential file with `account` and `password` fields.
+
+```bash
+chatclash provider -e xmrth login --credentials-file /path/to/provider.env -I
+chatclash provider -e xmrth status --json -I
+chatclash provider -e xmrth account --json -I
+chatclash provider -e xmrth checkin --json -I
+```
+
+Login saves the credentials and verified session for the selected profile. Use `login --no-save` for a one-off login test. Each `checkin` runs once. See [provider commands](docs/provider.en.md) for scheduling, one-time codes, and local logout.
 
 ## Which layer changes?
 
@@ -74,6 +88,12 @@ chatclash
 │   ├── stop  # Stop the local Mihomo runtime.
 │   ├── uninstall  # Uninstall the local Mihomo binary.
 │   └── update  # Update the local Mihomo binary.
+├── provider  # Log in to an SSPanel provider and manage its account session.
+│   ├── account  # Read membership, balance and traffic quota summaries.
+│   ├── checkin  # Check in once; an explicit already-checked-in result also succeeds.
+│   ├── login  # Establish a fresh session using account credentials.
+│   ├── logout  # Remove the selected local session; leave its credentials configured.
+│   └── status  # Verify the selected account's saved session online.
 ├── proxy  # Show and update local proxy endpoint settings.
 │   ├── env  # Print shell proxy environment exports.
 │   ├── set  # Update local proxy listener settings and re-render active config.

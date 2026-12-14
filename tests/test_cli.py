@@ -29,7 +29,7 @@ OLD_TOP_LEVEL = {
     "verify",
     "check",
 }
-TARGET_TOP_LEVEL = {"init", "setup", "status", "sub", "proxy", "mihomo"}
+TARGET_TOP_LEVEL = {"init", "setup", "status", "sub", "proxy", "mihomo", "provider"}
 
 
 def _help_command_names(output: str) -> set[str]:
@@ -839,7 +839,7 @@ def test_all_public_commands_expose_shared_interactive_option():
 def test_top_level_version_works():
     result = CliRunner().invoke(main, ["--version"])
     assert result.exit_code == 0
-    assert "0.1.11" in result.output
+    assert "0.1.12" in result.output
 
 
 def test_top_level_help_mentions_shared_tree_options():
@@ -879,6 +879,9 @@ def test_top_level_tree_brief_preserves_commands_without_signatures():
     assert "generate  # Generate a Clash-compatible config" in result.output
     assert "converter  # Install and manage the local subscription converter service." in result.output
     assert "reload  # Hot-reload the current active config" in result.output
+    assert "provider  #" in result.output
+    assert "checkin  #" in result.output
+    assert "[--credentials-file" not in result.output
     assert "[SUBSCRIPTION-URL]" not in result.output
     assert "[--output OUTPUT]" not in result.output
 

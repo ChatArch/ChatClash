@@ -22,6 +22,12 @@ Use the Python CLI to manage the separate Mihomo engine on the current machine. 
 
     [Open operations](operations.md)
 
+- **Provider accounts**
+
+    Verify a saved login, read remaining traffic and membership expiry, or check in once.
+
+    [Log in and check in](provider.md)
+
 - **Commands and boundaries**
 
     Inspect the registered CLI tree and the separate responsibilities of the CLI, Python API, and engine service.

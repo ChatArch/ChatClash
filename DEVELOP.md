@@ -2,7 +2,7 @@
 
 ## CLI Rules
 
-- Use `chatstyle>=0.2.0,<0.3.0` and `chatenv>=0.2.10,<0.3.0` as the canonical CLI/config runtime.
+- Use `chatstyle>=0.2.0,<0.3.0` and `chatenv>=0.2.15,<0.3.0` as the canonical CLI/config runtime.
 - Keep the explicit `chatclash` root name and use ChatStyle `add_tree_option()` for `--tree` and `--tree-brief`; do not add a package-local tree renderer.
 - Prefer `CommandSchema`, `CommandField`, `add_interactive_option()`, and `resolve_command_inputs()` for new commands.
 - Missing required args should auto-enter interactive mode when recoverable.

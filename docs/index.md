@@ -22,6 +22,12 @@
 
     [进入运维](operations.md)
 
+- **服务商账号**
+
+    验证登录状态、查询剩余流量与会员到期日，或执行每日签到。
+
+    [登录与签到](provider.md)
+
 - **命令与边界**
 
     查看真实注册树，以及 CLI、Python API、引擎服务各自职责。
@@ -71,6 +77,12 @@ chatclash
 │   ├── stop  # Stop the local Mihomo runtime.
 │   ├── uninstall  # Uninstall the local Mihomo binary.
 │   └── update  # Update the local Mihomo binary.
+├── provider  # Log in to an SSPanel provider and manage its account session.
+│   ├── account  # Read membership, balance and traffic quota summaries.
+│   ├── checkin  # Check in once; an explicit already-checked-in result also succeeds.
+│   ├── login  # Establish a fresh session using account credentials.
+│   ├── logout  # Remove the selected local session; leave its credentials configured.
+│   └── status  # Verify the selected account's saved session online.
 ├── proxy  # Show and update local proxy endpoint settings.
 │   ├── env  # Print shell proxy environment exports.
 │   ├── set  # Update local proxy listener settings and re-render active config.

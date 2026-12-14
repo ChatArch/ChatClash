@@ -30,6 +30,20 @@ class ChatClashConfig(BaseEnvConfig):
         "CHATCLASH_SUBCONVERTER_URL",
         desc="Optional subconverter service base URL.",
     )
+    CHATCLASH_PROVIDER_URL = EnvField(
+        "CHATCLASH_PROVIDER_URL",
+        desc="HTTPS origin of an SSPanel-compatible subscription provider.",
+    )
+    CHATCLASH_PROVIDER_EMAIL = EnvField(
+        "CHATCLASH_PROVIDER_EMAIL",
+        desc="Subscription provider account email.",
+        is_sensitive=True,
+    )
+    CHATCLASH_PROVIDER_PASSWORD = EnvField(
+        "CHATCLASH_PROVIDER_PASSWORD",
+        desc="Subscription provider account password (not its session Cookie).",
+        is_sensitive=True,
+    )
 
     @classmethod
     def test(cls) -> None:

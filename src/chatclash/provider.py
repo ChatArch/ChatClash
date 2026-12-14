@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import http.cookiejar
 import http.client
 import json
@@ -10,6 +11,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from dataclasses import dataclass, field
 from html.parser import HTMLParser
 from typing import Any
 
@@ -64,15 +66,37 @@ def _same_origin(url: str, origin: str) -> bool:
         return False
 
 
+class _ExplicitHTTPSProxy(urllib.request.ProxyHandler):
+    """A selected profile route must not fall back to direct access via NO_PROXY."""
+
+    def proxy_open(self, req, proxy, type):
+        parsed = urllib.parse.urlsplit(proxy)
+        if type != "https" or req.type != "https" or parsed.scheme != "http" or not parsed.hostname or not parsed.port:
+            raise ProviderError("Invalid provider proxy.")
+        req.set_proxy(f"{parsed.hostname}:{parsed.port}", "http")
+        if parsed.username and parsed.password:
+            user = urllib.parse.unquote(parsed.username)
+            password = urllib.parse.unquote(parsed.password)
+            auth = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
+            # HTTPSHandler moves this to the CONNECT tunnel, never the origin.
+            req.add_unredirected_header("Proxy-Authorization", "Basic " + auth)
+
+
 class _OriginRedirect(urllib.request.HTTPRedirectHandler):
     def __init__(self, origin: str):
         self.origin = origin
 
     def redirect_request(self, req, fp, code, msg, headers, newurl):
-        if not _same_origin(newurl, self.origin):
+        # Never follow an account read to a same-origin action or download.
+        allowed = _same_origin(newurl, self.origin)
+        from_account = urllib.parse.urlsplit(req.full_url).path.rstrip("/") == "/user"
+        target = urllib.parse.urlsplit(newurl).path if allowed else ""
+        if not allowed or (from_account and target not in {"/user", "/user/"}):
             if fp is not None:
                 fp.close()
-            raise ProviderError("Provider redirected outside the allowed origin.")
+            if from_account and target.rstrip("/") == "/auth/login":
+                raise AuthenticationError("Provider authentication is required.")
+            raise ProviderError("Provider redirected outside the allowed origin or page.")
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
@@ -314,10 +338,47 @@ def _summary(page: _Page) -> dict[str, str | None]:
     return result
 
 
+@dataclass(frozen=True, slots=True)
+class SubscriptionLinks:
+    """Sensitive copy targets for in-process use. Do not log or serialize the URLs."""
+
+    primary: str = field(repr=False)
+    backup: str | None = field(default=None, repr=False)
+
+    def summary(self) -> dict[str, bool]:
+        return {"authenticated": True, "primary_available": True, "backup_available": self.backup is not None}
+
+
+def _neo_link(page: _Page, menu: str) -> str | None:
+    candidates = [
+        node.attrs["data-clipboard-text"] for node in page.nodes
+        if node.tag == "button" and node.parent and node.parent.attrs.get("aria-labelledby") == menu
+        and "data-clipboard-text" in node.attrs
+    ]
+    if not candidates:
+        return None
+    if len(candidates) != 1:
+        raise ProviderError("Ambiguous Clash Neo subscription button.")
+    value = candidates[0] or ""
+    try:
+        if len(value) > 4096 or re.search(r"[\s\\\x00-\x1f\x7f]", value):
+            raise ValueError
+        parsed = urllib.parse.urlsplit(value)
+        params = urllib.parse.parse_qs(parsed.query, keep_blank_values=True, max_num_fields=16)
+        if (parsed.scheme != "https" or not re.fullmatch(r"(?:[a-zA-Z0-9-]+\.)*xmrth\.(?:one|lol)", parsed.netloc)
+                or parsed.fragment or not re.fullmatch(r"/[A-Za-z0-9_-]+/[A-Za-z0-9_-]+", parsed.path)
+                or params.get("clash") != ["1"] or params.get("neo") != ["1"]):
+            raise ValueError
+    except ValueError:
+        raise ProviderError("Invalid Clash Neo subscription button.") from None
+    return value
+
+
 class SSPanelClient:
     """An origin-scoped SSPanel client; credentials and cookies have no repr output."""
 
-    def __init__(self, base_url: str = "https://xmrth.lol", timeout: float = 20, cookies: list[dict] | None = None):
+    def __init__(self, base_url: str = "https://xmrth.lol", timeout: float = 20,
+                 cookies: list[dict] | None = None, *, https_proxy: str | None = None):
         self.base_url = normalize_base_url(base_url)
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 120:
             raise ProviderError("Provider timeout must be between zero and 120 seconds.")
@@ -326,7 +387,10 @@ class SSPanelClient:
         self._cookies = http.cookiejar.CookieJar(_HostCookiePolicy(self._host))
         if cookies is not None:
             self._import_cookies(cookies)
-        self._opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self._cookies), _OriginRedirect(self.base_url))
+        handlers = [urllib.request.HTTPCookieProcessor(self._cookies), _OriginRedirect(self.base_url)]
+        if https_proxy:
+            handlers.append(_ExplicitHTTPSProxy({"https": https_proxy}))
+        self._opener = urllib.request.build_opener(*handlers)
 
     def _import_cookies(self, cookies: list[dict]) -> None:
         try:
@@ -456,6 +520,21 @@ class SSPanelClient:
             raise AuthenticationError("Provider authentication is required.")
         return {"authenticated": True, "base_url": self.base_url, **_summary(page)}
 
+    def subscription_links(self, *, expected_email: str | None = None) -> SubscriptionLinks:
+        """Read XMRth's authenticated copy buttons, without visiting their targets."""
+        if self.base_url != "https://xmrth.lol":
+            raise ProviderError("Subscription discovery is supported only for XMRth.")
+        page = self._dashboard()
+        if page is None:
+            raise AuthenticationError("Provider authentication is required.")
+        if expected_email and any(email != expected_email.strip().casefold() for email in page.greeting_emails(self.base_url)):
+            raise AuthenticationError("Provider session belongs to a different account.")
+        primary = _neo_link(page, "neo-subscription-menu")
+        if primary is None:
+            raise ProviderError("Missing primary Clash Neo subscription button.")
+        backup = _neo_link(page, "neo-backup-subscription-menu")
+        return SubscriptionLinks(primary=primary, backup=backup)
+
     def checkin(self) -> dict:
         if self._dashboard() is None:
             raise AuthenticationError("Provider authentication is required.")
@@ -479,4 +558,4 @@ class SSPanelClient:
         raise ProviderError(failure)
 
 
-__all__ = ["ProviderError", "AuthenticationError", "SSPanelClient", "normalize_base_url"]
+__all__ = ["ProviderError", "AuthenticationError", "SSPanelClient", "SubscriptionLinks", "normalize_base_url"]

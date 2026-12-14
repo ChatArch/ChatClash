@@ -1,6 +1,6 @@
-# 服务商账号与签到
+# 服务商账号、订阅入口与签到
 
-`chatclash provider` 支持 XMRth 的 SSPanel 登录、账号查询和签到流程。安装 CLI 后即可使用，无需启动 Mihomo。登录不会改动本机代理或订阅。其他 SSPanel 站点的页面和接口可能不同。
+`chatclash provider` 支持 XMRth 的 SSPanel 登录、账号及订阅入口查询和签到流程。安装 CLI 后即可使用，无需启动 Mihomo。登录不会改动本机代理或订阅。其他 SSPanel 站点的页面和接口可能不同。
 
 ## 首次登录
 
@@ -25,6 +25,26 @@ chatclash provider -e xmrth login --no-save \
 
 需要一次性验证码时可加上 `--otp-env PROVIDER_OTP`。ChatClash 不保存一次性验证码。遇到人机验证时，CLI 会停止，无法代为验证。
 
+## 检查 Clash Neo 订阅入口
+
+已有登录会话时，运行以下命令。此查询仅支持 XMRth。
+
+```bash
+chatclash provider -e xmrth subscription --json -I
+```
+
+命令通过 `GET /user` 读取账号页，查找 Clash Neo 的复制按钮。成功时 JSON 仅包含三个布尔字段。
+
+| 字段 | 含义 |
+| --- | --- |
+| `authenticated` | 保存的会话通过账号验证 |
+| `primary_available` | 页面有明确的主入口 |
+| `backup_available` | 页面有备用入口，缺少时为 `false` |
+
+会话失效、主入口缺失或按钮有歧义时，命令返回非零退出码。查询不会显示或访问链接，因此不能据此判断订阅能否下载。它不写回会话，不修改本机配置，也不重置服务商链接。需要从已配置的来源更新本机 YAML 时，见 [`sub update`](operations.md#subscription)。
+
+也可运行 `chatenv test -t xmrth`，等效于 `chatenv test -t chatclash --profile xmrth`。它检查已有的 `xmrth` 命名配置和同名会话，读取账号页并报告主备入口是否存在。两种查询都不会自动登录或签到。`xmrth` 仅用作 `test` 的目标别名，其他需要指定目标的命令仍用 `-t chatclash`。`chatenv test -t chatclash` 仍执行代理测试。
+
 ## 每日签到
 
 ```bash
@@ -44,6 +64,7 @@ chatclash provider -e xmrth checkin --json -I
 | `provider login` | 登录后访问受保护页面。加上 `--no-save` 时，仅在本次进程中验证登录，后续命令无法复用这次会话。 |
 | `provider status` | 在线验证所选账号的会话，缺失或失效时返回非零退出码。 |
 | `provider account` | 查询钱包、会员到期日、中继和专线流量、直连流量与使用时间。无法读取的字段在 JSON 中为 `null`。 |
+| `provider subscription` | 只读检查 XMRth 账号页上的 Clash Neo 主备入口。 |
 | `provider checkin` | 使用已保存的会话签到一次。 |
 | `provider logout` | 清除本机所选账号的会话，保留已保存的凭据。其他设备和浏览器的登录状态不受影响。 |
 
@@ -68,6 +89,15 @@ chatclash provider -e xmrth checkin --json -I
 凭据和会话文件都含有秘密，请勿写入日志、报告或版本库。客户端管理服务端返回的 Cookie，无需手动复制浏览器请求头。切换站点时，客户端拒绝复用原站点的账号凭据和会话。
 
 ## Python 接口
+
+如需在进程内使用实际链接，可读取已保存的会话。返回对象的 `.primary` 是主链接，`.backup` 是备用链接或 `None`。两者均属于敏感信息，请勿打印、记录或序列化。
+
+```python
+from chatclash.provider_store import ProviderAccount
+
+links = ProviderAccount("xmrth").subscription_links()
+has_backup = links.backup is not None
+```
 
 `SSPanelClient` 在进程内维护会话。下面的示例会实际签到一次。
 

@@ -24,9 +24,9 @@
 
 - **服务商账号**
 
-    验证登录状态、查询剩余流量与会员到期日，或执行每日签到。
+    验证登录状态，查询剩余流量、会员到期日和 Clash Neo 主备入口，或执行每日签到。
 
-    [登录与签到](provider.md)
+    [登录、订阅入口与签到](provider.md)
 
 - **命令与边界**
 
@@ -82,7 +82,8 @@ chatclash
 │   ├── checkin  # Check in once; an explicit already-checked-in result also succeeds.
 │   ├── login  # Establish a fresh session using account credentials.
 │   ├── logout  # Remove the selected local session; leave its credentials configured.
-│   └── status  # Verify the selected account's saved session online.
+│   ├── status  # Verify the selected account's saved session online.
+│   └── subscription  # Check XMRth subscription link availability without printing or fetching links.
 ├── proxy  # Show and update local proxy endpoint settings.
 │   ├── env  # Print shell proxy environment exports.
 │   ├── set  # Update local proxy listener settings and re-render active config.

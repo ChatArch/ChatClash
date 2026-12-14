@@ -145,6 +145,15 @@ def account_command(ctx: click.Context, as_json: bool, interactive: bool | None)
     _operation(ctx, "account", as_json, interactive)
 
 
+@provider_group.command(name="subscription")
+@click.option("--json", "as_json", is_flag=True)
+@add_interactive_option
+@click.pass_context
+def subscription_command(ctx: click.Context, as_json: bool, interactive: bool | None) -> None:
+    """Check XMRth subscription link availability without printing or fetching links."""
+    _operation(ctx, "subscription", as_json, interactive)
+
+
 @provider_group.command(name="checkin")
 @click.option("--json", "as_json", is_flag=True)
 @add_interactive_option

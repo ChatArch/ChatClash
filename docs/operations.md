@@ -22,6 +22,8 @@ ChatClash 是 Python 管理 CLI；Mihomo 是独立二进制。用户级 `chatcla
 
 ## 刷新订阅 {#subscription}
 
+`sub update` 按已配置的订阅来源下载内容并更新本机 YAML。它不会从服务商账号页导入链接或重置服务商密链。只需检查 XMRth 账号页上的主备入口时，使用 [`provider subscription`](provider.md)，无需下载订阅。
+
 ```bash
 chatclash sub status -I
 chatclash sub update -I

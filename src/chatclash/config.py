@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from chatenv import BaseEnvConfig, EnvField
 
 
@@ -11,6 +13,7 @@ class ChatClashConfig(BaseEnvConfig):
     _title = "ChatClash"
     _aliases = ["chatclash", "clash"]
     _storage_dir = "chatclash"
+    _test_profile_aliases = {"xmrth": "xmrth"}
 
     CHATCLASH_HOME = EnvField(
         "CHATCLASH_HOME",
@@ -34,6 +37,11 @@ class ChatClashConfig(BaseEnvConfig):
         "CHATCLASH_PROVIDER_URL",
         desc="HTTPS origin of an SSPanel-compatible subscription provider.",
     )
+    CHATCLASH_PROVIDER_PROXY = EnvField(
+        "CHATCLASH_PROVIDER_PROXY",
+        desc="Provider proxy for this profile only. Use local or an authenticated private IPv4 HTTP endpoint.",
+        is_sensitive=True,
+    )
     CHATCLASH_PROVIDER_EMAIL = EnvField(
         "CHATCLASH_PROVIDER_EMAIL",
         desc="Subscription provider account email.",
@@ -44,6 +52,30 @@ class ChatClashConfig(BaseEnvConfig):
         desc="Subscription provider account password (not its session Cookie).",
         is_sensitive=True,
     )
+
+    @classmethod
+    def test_profile(cls, *, profile: str, home: Path) -> None:
+        """Test the XMRth account using the selected home, never the active proxy."""
+        if profile != "xmrth":
+            return cls.test()
+
+        import click
+        from .provider import AuthenticationError, ProviderError
+        from .provider_store import DEFAULT_PROVIDER_URL, ProviderAccount
+
+        try:
+            account = ProviderAccount(profile, home=home, timeout=12)
+            if account.config.base_url != DEFAULT_PROVIDER_URL or not account.config.email:
+                raise ProviderError("Check the XMRth profile origin and account email.")
+            state = account.subscription()
+        except AuthenticationError:
+            raise click.ClickException("XMRth session is missing, expired or mismatched. Check provider login.") from None
+        except ProviderError as exc:
+            raise click.ClickException(str(exc)) from None
+        except Exception:
+            raise click.ClickException("XMRth account check failed. Check the profile and network.") from None
+        backup = "yes" if state["backup_available"] else "no"
+        print(f"OK XMRth authenticated=yes primary_available=yes backup_available={backup}")
 
     @classmethod
     def test(cls) -> None:

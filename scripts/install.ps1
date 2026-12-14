@@ -7,7 +7,7 @@ Usage: .\install.ps1 [--dry-run] [--no-start] [-i|-I] [--url-env NAME]
                      [--proxy-auth-env NAME] [--subconverter-url-env NAME]
                      [--home PATH|--home-env NAME]
 
-Installs uv, managed Python, and chatclash==0.1.12 in a dedicated ChatArch venv,
+Installs uv, managed Python, and chatclash==0.1.13 in a dedicated ChatArch venv,
 then runs that venv's clash setup. Windows only. Download, then execute this
 script in a PowerShell terminal to preserve interactive secret input.
 '@ | Write-Output
@@ -52,7 +52,7 @@ $cli = Join-Path $venv 'Scripts\clash.exe'
 if ($dryRun) {
     Write-Output "ChatArch home: $archHome"
     Write-Output "Plan: install uv in $archHome\bin if missing; install managed Python 3.12 in $archHome\python."
-    Write-Output "Plan: create $venv if missing; install chatclash==0.1.12; run $cli setup."
+    Write-Output "Plan: create $venv if missing; install chatclash==0.1.13; run $cli setup."
     $runtimeAction = if ($setupArgs.Contains('--no-start')) { 'leave runtime stopped' } else { 'start runtime' }
     Write-Output "Setup plan: show effective ChatEnv values; initialize only missing local config; install missing Mihomo; refresh and validate subscription; $runtimeAction."
     Write-Output 'Dry run only: no downloads, writes, or runtime processes.'
@@ -93,7 +93,7 @@ if (-not (Test-Path -LiteralPath $python -PathType Leaf)) {
     & $uv venv --python 3.12 $venv
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
-& $uv pip install --python $python 'chatclash==0.1.12'
+& $uv pip install --python $python 'chatclash==0.1.13'
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 & $uv pip check --python $python
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

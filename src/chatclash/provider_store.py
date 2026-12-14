@@ -11,7 +11,7 @@ from chatenv import EnvStore, TokenStore, get_paths
 from chatenv.tokens import normalize_token_profile
 
 from .config import ChatClashConfig
-from .provider import AuthenticationError, ProviderError, SSPanelClient, normalize_base_url
+from .provider import AuthenticationError, ProviderError, SSPanelClient, SubscriptionLinks, normalize_base_url
 
 DEFAULT_PROVIDER_URL = "https://xmrth.lol"
 SERVICE = "ChatClash"
@@ -33,7 +33,8 @@ class ProviderAccount:
 
     Credentials come from the selected file only, never from another active
     profile or implicit process-environment fallback. Session values are opaque
-    secrets owned by TokenStore; all public operation results are safe summaries.
+    secrets owned by TokenStore. Only subscription_links() returns sensitive
+    URLs for explicit in-process use. CLI operations return safe summaries.
     """
 
     def __init__(
@@ -146,6 +147,14 @@ class ProviderAccount:
 
     def account(self) -> dict[str, Any]:
         return self._run("account")
+
+    def subscription_links(self) -> SubscriptionLinks:
+        """Read links only. This operation never persists session or proxy changes."""
+        client, saved = self._client()
+        return client.subscription_links(expected_email=self.config.email or saved.get("account"))
+
+    def subscription(self) -> dict[str, bool]:
+        return self.subscription_links().summary()
 
     def checkin(self) -> dict[str, Any]:
         """One POST only; after a timeout its outcome may be unknown."""

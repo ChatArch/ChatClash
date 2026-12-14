@@ -16,8 +16,13 @@ The provider aliases `chatclash` and `clash` share the lowercase `chatclash` sto
 | `CHATCLASH_SUBSCRIPTION_URL` | None; URL for subscription-backed generation | Yes |
 | `CHATCLASH_PROXY_AUTH` | None; `user:password`, required for a LAN/non-loopback listener | Yes |
 | `CHATCLASH_SUBCONVERTER_URL` | None; optional converter base URL | No, but do not embed secrets |
+| `CHATCLASH_PROVIDER_URL` | Provider HTTPS origin, defaults to XMRth | No |
+| `CHATCLASH_PROVIDER_EMAIL` | Provider account email | Yes |
+| `CHATCLASH_PROVIDER_PASSWORD` | Provider login password | Yes |
 
-Precedence is **process `CHATCLASH_*` environment > active ChatEnv profile > defaults**; explicit options supported by a command apply to that operation. Home paths expand `~`. Changing `CHATARCH_HOME` does not override an explicitly stored `CHATCLASH_HOME` in the active profile.
+`provider -e xmrth` reads the named profile without activating it. It never fills in missing credentials from the active profile or environment variables. `chatenv test -t xmrth` is equivalent to `chatenv test -t chatclash --profile xmrth` and checks only the [provider account and subscription links](provider.md). The `xmrth` target alias applies only to `test`. `chatenv test -t chatclash` still checks the proxy.
+
+Local proxy configuration precedence is **process `CHATCLASH_*` environment > active ChatEnv profile > defaults**; explicit options supported by a command apply to that operation. Home paths expand `~`. Changing `CHATARCH_HOME` does not override an explicitly stored `CHATCLASH_HOME` in the active profile.
 
 The default active file is `~/.chatarch/envs/chatclash/.env`; named profiles are `NAME.env` in the same directory. A custom `CHATARCH_HOME` also relocates ChatEnv's storage root. Manage these through ChatEnv, and never copy secrets into a source repository or public documentation.
 

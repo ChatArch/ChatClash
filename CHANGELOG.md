@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.13 - 2026-12-15
+
+- 新增 `chatclash provider -e xmrth subscription --json -I`。复用已保存的会话读取 XMRth 账号页，仅报告登录状态和 Clash Neo 主备入口是否存在，不显示或访问订阅链接。
+- Python 的 `ProviderAccount("xmrth").subscription_links()` 可在进程内读取主链接和可选的备用链接。查询不会写回会话、更新本机 YAML 或重置服务商链接。
+- 最低依赖升至 ChatEnv 0.2.17。`chatenv test -t xmrth` 只检查同名配置和现有会话，不自动登录或签到。`chatenv test -t chatclash` 仍检查代理。
+
 ## 0.1.12 - 2026-12-15
 
 - 新增 `chatclash provider` 的 SSPanel 登录、会话验证、账号摘要、每日签到和本地会话清理命令，支持 `clash` 别名。

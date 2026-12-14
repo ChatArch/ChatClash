@@ -7,6 +7,8 @@ from pathlib import Path
 
 import pytest
 
+from chatclash import __version__
+
 
 ROOT = Path(__file__).resolve().parents[1]
 BASH = ROOT / "scripts" / "install.sh"
@@ -44,9 +46,14 @@ def test_bash_propagates_native_uv_failure(tmp_path):
     assert result.returncode == 47, result.stdout + result.stderr
 
 
-def test_powershell_script_has_safe_parser_and_pinned_package():
+@pytest.mark.parametrize("script", [BASH, POWERSHELL])
+def test_installers_pin_current_release(script):
+    text = script.read_text(encoding="utf-8")
+    assert f"'chatclash=={__version__}'" in text
+
+
+def test_powershell_script_has_safe_parser():
     text = POWERSHELL.read_text(encoding="utf-8")
-    assert 'chatclash==0.1.12' in text
     assert '--dry-run' in text
     assert '--no-start' in text
     assert 'unknown option' in text

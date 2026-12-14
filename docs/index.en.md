@@ -24,9 +24,9 @@ Use the Python CLI to manage the separate Mihomo engine on the current machine. 
 
 - **Provider accounts**
 
-    Verify a saved login, read remaining traffic and membership expiry, or check in once.
+    Verify a saved session, check quotas and membership expiry, look for Clash Neo links, or check in once.
 
-    [Log in and check in](provider.md)
+    [Login, subscription links, and check-in](provider.md)
 
 - **Commands and boundaries**
 

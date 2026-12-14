@@ -16,8 +16,13 @@
 | `CHATCLASH_SUBSCRIPTION_URL` | 无；订阅配置生成所需 URL | 是 |
 | `CHATCLASH_PROXY_AUTH` | 无；`user:password`，改为 LAN/非 loopback 监听时必需 | 是 |
 | `CHATCLASH_SUBCONVERTER_URL` | 无；可选转换器基础 URL | 否，但不要在地址中嵌入秘密 |
+| `CHATCLASH_PROVIDER_URL` | 服务商 HTTPS 站点，默认为 XMRth | 否 |
+| `CHATCLASH_PROVIDER_EMAIL` | 服务商账号邮箱 | 是 |
+| `CHATCLASH_PROVIDER_PASSWORD` | 服务商登录密码 | 是 |
 
-配置优先级为 **进程 `CHATCLASH_*` 环境变量 > 当前 ChatEnv 配置 > 默认值**；命令支持的显式参数用于该次操作。根目录支持 `~` 展开。若活动配置已存储 `CHATCLASH_HOME`，仅改变 `CHATARCH_HOME` 不会覆盖它。
+`provider -e xmrth` 从指定的命名配置读取账号，不切换活动配置，也不从活动配置或环境变量自动补齐凭据。`chatenv test -t xmrth` 等效于 `chatenv test -t chatclash --profile xmrth`，只验证[服务商账号与订阅入口](provider.md)。`xmrth` 仅是 `test` 的目标别名，`chatenv test -t chatclash` 仍检查代理。
+
+本机代理配置优先级为 **进程 `CHATCLASH_*` 环境变量 > 当前 ChatEnv 配置 > 默认值**；命令支持的显式参数用于该次操作。根目录支持 `~` 展开。若活动配置已存储 `CHATCLASH_HOME`，仅改变 `CHATARCH_HOME` 不会覆盖它。
 
 默认活动文件为 `~/.chatarch/envs/chatclash/.env`，命名配置为同目录的 `NAME.env`。自定义 `CHATARCH_HOME` 后，ChatEnv 存储根目录随之变化。请通过 ChatEnv 管理，不要将秘密复制到源码仓库或公开文档。
 

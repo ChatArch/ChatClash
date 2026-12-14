@@ -5,16 +5,16 @@
 Linux (requires `curl` and a user systemd session):
 
 ```bash
-bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.13/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
 Windows PowerShell:
 
 ```powershell
-$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.13/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-No preinstalled Python is needed. The scripts put uv, Python 3.12, a dedicated ChatClash venv, and cache under effective `CHATARCH_HOME` (default `~/.chatarch`), install pinned `chatclash==0.1.12`, and call the installed `clash setup`. Keep terminal stdin attached so hidden subscription prompts can read it. The scripts leave PATH unchanged and print the exact launcher path. `scripts/install.sh --dry-run` and `scripts/install.ps1 --dry-run` only show a plan; `--help` does not download. Without a user systemd session, Linux can use `--no-start` (which skips user-service installation by default) to configure and validate, then arrange runtime startup explicitly.
+No preinstalled Python is needed. The scripts put uv, Python 3.12, a dedicated ChatClash venv, and cache under effective `CHATARCH_HOME` (default `~/.chatarch`), install pinned `chatclash==0.1.13`, and call the installed `clash setup`. Keep terminal stdin attached so hidden subscription prompts can read it. The scripts leave PATH unchanged and print the exact launcher path. `scripts/install.sh --dry-run` and `scripts/install.ps1 --dry-run` only show a plan; `--help` does not download. Without a user systemd session, Linux can use `--no-start` (which skips user-service installation by default) to configure and validate, then arrange runtime startup explicitly.
 
 The CLI reads effective values from the active ChatEnv profile and process environment, shows keys and safe values first, and prompts for missing inputs. Subscription and authentication show only `present` / `<not set>`; Enter preserves existing secrets. Precedence is explicit options > process environment > active profile > defaults. Normal setup creates only missing local config, installs Mihomo only if absent, validates the candidate subscription before updating active YAML, then starts the runtime. A running service is refused without an implicit restart. `--no-start` configures and validates without a runtime readiness claim. macOS runtime setup is unsupported and exits before writes or downloads.
 
@@ -27,11 +27,11 @@ clash setup --url-env CHATCLASH_SUBSCRIPTION_URL --proxy-auth-env CHATCLASH_PROX
 
 ## Manual install in an existing Python environment
 
-If you already have a compatible environment, install `chatclash==0.1.12` there and run `clash setup`. ChatClash and ChatEnv must share an interpreter/venv for `chatenv.configs` discovery. The `clash` alias uses the same `chatclash` profile directory. End users do not need a source checkout.
+If you already have a compatible environment, install `chatclash==0.1.13` there and run `clash setup`. ChatClash and ChatEnv must share an interpreter/venv for `chatenv.configs` discovery. The `clash` alias uses the same `chatclash` profile directory. End users do not need a source checkout.
 
 ## Dependency conflicts {#dependencies}
 
-The compatibility ranges include `chatstyle>=0.2.0,<0.3.0` and `chatenv>=0.2.15,<0.3.0`. ChatStyle 0.2 provides the required shared command-tree interface; do not downgrade it to an older series.
+The compatibility ranges include `chatstyle>=0.2.0,<0.3.0` and `chatenv>=0.2.17,<0.3.0`. ChatStyle 0.2 provides the required shared command-tree interface; do not downgrade it to an older series.
 
 Some older releases of `chatgh`, `chatup`, `chatvideo`, and `chatzulip` require `chatstyle<0.2`, which cannot coexist with that range. Check the actual environment:
 

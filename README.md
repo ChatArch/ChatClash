@@ -13,7 +13,7 @@ ChatClash 是 ChatArch 的单机代理管理工具：用 Python CLI 管理独立
 | 配置订阅、认证、根目录或切换配置 | [配置与 ChatEnv](docs/configuration.md) |
 | 刷新订阅、重载配置、升级引擎 | [运行与维护](docs/operations.md) |
 | 给单个命令使用带认证的代理 | [安全代理环境变量](docs/operations.md#proxy-env) |
-| 登录服务商、查询流量或每日签到 | [服务商账号与签到](docs/provider.md) |
+| 登录服务商、查询流量和订阅入口或每日签到 | [服务商账号](docs/provider.md) |
 | 查找命令、参数和功能边界 | [CLI 树](docs/cli-tree.md) · [设计边界](docs/cli-design.md) |
 
 ## 安装与首次运行
@@ -21,16 +21,16 @@ ChatClash 是 ChatArch 的单机代理管理工具：用 Python CLI 管理独立
 Linux（需要 `curl` 和可用的用户级 systemd 会话）：
 
 ```bash
-bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
+bash -c 'script=$(curl -fsSL https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.13/scripts/install.sh) || exit; bash -c "$script" </dev/tty'
 ```
 
 Windows（在 PowerShell 终端中运行）：
 
 ```powershell
-$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.12/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
+$r = if ($env:CHATARCH_HOME) { $env:CHATARCH_HOME } else { Join-Path $HOME '.chatarch' }; $d = Join-Path $r 'cache'; New-Item -ItemType Directory -Force $d | Out-Null; $f = Join-Path $d ("chatclash-" + [guid]::NewGuid().ToString("N") + ".ps1"); try { Invoke-WebRequest -UseBasicParsing -ErrorAction Stop 'https://raw.githubusercontent.com/ChatArch/ChatClash/v0.1.13/scripts/install.ps1' -OutFile $f; powershell.exe -NoProfile -ExecutionPolicy Bypass -File $f; if ($LASTEXITCODE -ne 0) { throw "Installer exited $LASTEXITCODE" } } finally { Remove-Item -LiteralPath $f -ErrorAction SilentlyContinue }
 ```
 
-脚本无需预装 Python：将 uv、Python、专用 CLI 环境和缓存放在有效 `CHATARCH_HOME`（默认 `~/.chatarch`）下，安装固定的 `chatclash==0.1.12`，然后调用该环境的 `clash setup`。脚本不改 `PATH`，会打印实际 launcher 的完整路径。下载后单独运行脚本也可以；交互时要保留终端标准输入。
+脚本无需预装 Python：将 uv、Python、专用 CLI 环境和缓存放在有效 `CHATARCH_HOME`（默认 `~/.chatarch`）下，安装固定的 `chatclash==0.1.13`，然后调用该环境的 `clash setup`。脚本不改 `PATH`，会打印实际 launcher 的完整路径。下载后单独运行脚本也可以；交互时要保留终端标准输入。
 
 `clash setup` 先显示有效 ChatEnv 字段：普通值直接显示，订阅和认证只显示 `present` / `<not set>`。已有秘密默认沿用；只提示缺失的可恢复输入。`-i` 强制允许交互，`-I` 禁止提示，`CHATARCH_AUTO_PROMPT` 仍按 ChatStyle 规则生效。自动化从环境变量名读取秘密：
 
@@ -42,7 +42,7 @@ clash setup --no-start -I
 
 首次执行仅在缺失时初始化本地配置和安装 Mihomo，再刷新并校验订阅，最后启动服务。Linux 默认使用用户级 systemd；Windows 使用当前用户的受控进程。`--no-start` 只完成配置和校验，不宣称运行时已启动。已有运行中的 Mihomo 会被明确拒绝，不会隐式重启。`chatclash setup` 与 `clash setup` 等价。macOS 运行时不支持，`setup` 会在写入或下载前报错。`init` 仍是初始化命令，不应用于升级已有部署。新安装的代理只监听 loopback；管理端口固定在 `127.0.0.1:9090`，不受代理认证保护。需要转换器时先看[对应流程](docs/operations.md#converter)。
 
-## 服务商账号与每日签到
+## 服务商账号、订阅入口与每日签到
 
 只需查询账号或签到时，用 `python -m pip install chatclash` 安装 CLI 即可，无需配置 Mihomo。默认服务商为 XMRth。下例从已有文件读取 `account` 和 `password` 两个字段。
 
@@ -50,10 +50,18 @@ clash setup --no-start -I
 chatclash provider -e xmrth login --credentials-file /path/to/provider.env -I
 chatclash provider -e xmrth status --json -I
 chatclash provider -e xmrth account --json -I
-chatclash provider -e xmrth checkin --json -I
 ```
 
-登录后，ChatClash 为指定账号保存凭据和已验证的会话。仅需测试登录时，可用 `login --no-save`。每次运行 `checkin` 只签到一次。定时执行、一次性验证码和本机退出的说明见[服务商账号与签到](docs/provider.md)。
+登录后，ChatClash 为指定账号保存凭据和已验证的会话。仅需测试登录时，可用 `login --no-save`。需要签到时，单独运行 `chatclash provider -e xmrth checkin --json -I`。每次只签到一次。
+
+已有登录会话时，可任选一条命令检查 XMRth 账号页是否提供 Clash Neo 主备入口。
+
+```bash
+chatclash provider -e xmrth subscription --json -I
+chatenv test -t xmrth
+```
+
+两者都只读账号页，不打印或访问订阅链接，不自动登录或签到，也不改写会话和本机配置。`sub update` 从已配置的来源更新本机 YAML，不重置服务商链接。详见[服务商账号与订阅入口](docs/provider.md)。
 
 ## 哪一层发生变化？
 
@@ -61,7 +69,7 @@ chatclash provider -e xmrth checkin --json -I
 | --- | --- | --- |
 | pip 升级 `chatclash` | 更新 Python CLI | 不替换/重启引擎 |
 | `mihomo update` | 替换引擎二进制 | 校验后 `mihomo restart` |
-| `sub update` | 校验候选并替换 YAML | `proxy validate` 后 `mihomo reload` |
+| `sub update` | 从已配置的来源获取内容，校验并替换本机 YAML | `proxy validate` 后 `mihomo reload` |
 | `init` / `sub set` / ChatEnv 写入 | 修改持久配置 | 按需生成并显式应用，不自动重载 |
 
 默认根目录为 `~/.chatarch/chatclash`；字段优先级是进程环境变量 > 活动 ChatEnv 配置 > 默认值。`proxy show`、`proxy env` 和 `chatenv cat` 默认脱敏；脱敏导出只供展示。带认证导出只在[不回显的子 shell](docs/operations.md#proxy-env)内消费。
@@ -93,7 +101,8 @@ chatclash
 │   ├── checkin [--json] [--interactive]  # Check in once; an explicit already-checked-in result also succeeds.
 │   ├── login [--credentials-file CREDENTIALS-FILE] [--email-env EMAIL-ENV] [--password-env PASSWORD-ENV] [--otp-env OTP-ENV] [--no-save] [--json] [--interactive]  # Establish a fresh session using account credentials.
 │   ├── logout [--json] [--interactive]  # Remove the selected local session; leave its credentials configured.
-│   └── status [--json] [--interactive]  # Verify the selected account's saved session online.
+│   ├── status [--json] [--interactive]  # Verify the selected account's saved session online.
+│   └── subscription [--json] [--interactive]  # Check XMRth subscription link availability without printing or fetching links.
 ├── proxy [--interactive]  # Show and update local proxy endpoint settings.
 │   ├── env [--no-mask] [--shell SHELL-NAME] [--persist] [--restore] [--dry-run] [--interactive]  # Print shell proxy environment exports.
 │   ├── set [--http-port HTTP-PORT-VALUE] [--socks-port SOCKS-PORT-VALUE] [--controller-port CONTROLLER-PORT-VALUE] [--bind-host BIND-HOST] [--proxy-host PROXY-HOST-VALUE] [--dry-run] [--yes] [--interactive]  # Update local proxy listener settings and re-render active config.

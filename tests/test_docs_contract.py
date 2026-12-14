@@ -2,6 +2,7 @@ from pathlib import Path
 
 from click.testing import CliRunner
 
+from chatclash import __version__
 from chatclash.cli import main
 
 
@@ -21,7 +22,7 @@ def test_mkdocs_material_renderer_and_public_docs_contract():
     assert "mkdocs-static-i18n" in pyproject
     assert "mkdocs-material>=9.5,<9.7" in pyproject
     assert "chatstyle>=0.2.0,<0.3.0" in pyproject
-    assert "chatenv>=0.2.15,<0.3.0" in pyproject
+    assert "chatenv>=0.2.17,<0.3.0" in pyproject
 
     assert "pymdownx.emoji" in mkdocs
     assert "emoji_index: !!python/name:material.extensions.emoji.twemoji" in mkdocs
@@ -59,15 +60,38 @@ def test_documented_trees_match_registered_full_and_brief_output():
         assert _text_block(path) == brief.output.strip(), path
 
 
-def test_provider_guides_cover_profile_login_and_checkin():
+def test_installation_guides_pin_current_release():
+    for language in ("", ".en"):
+        readme = Path(f"README{language}.md").read_text(encoding="utf-8")
+        install = Path(f"docs/installation{language}.md").read_text(encoding="utf-8")
+        windows = Path(f"docs/windows{language}.md").read_text(encoding="utf-8")
+        for text in (readme, install):
+            assert f"chatclash=={__version__}" in text
+            assert f"v{__version__}/scripts/install.sh" in text
+        for text in (readme, install, windows):
+            assert f"v{__version__}/scripts/install.ps1" in text
+        assert "chatenv>=0.2.17,<0.3.0" in install
+
+
+def test_provider_guides_cover_profile_login_subscription_and_checkin():
     for language in ("", ".en"):
         readme = Path(f"README{language}.md").read_text(encoding="utf-8")
         index = Path(f"docs/index{language}.md").read_text(encoding="utf-8")
         guide = Path(f"docs/provider{language}.md").read_text(encoding="utf-8")
         assert f"(docs/provider{language}.md)" in readme
         assert "(provider.md)" in index
-        for command in ("login", "status", "account", "checkin", "logout"):
+        for command in ("login", "status", "account", "subscription", "checkin", "logout"):
             assert f"provider {command}" in guide
+        for text in (readme, guide):
+            assert "chatclash provider -e xmrth subscription --json -I" in text
+            assert "chatenv test -t xmrth" in text
+            assert "Clash Neo" in text
+            assert "sub update" in text
+        assert "chatenv test -t chatclash --profile xmrth" in guide
+        assert "GET /user" in guide
+        assert 'ProviderAccount("xmrth").subscription_links()' in guide
+        for field in ("authenticated", "primary_available", "backup_available"):
+            assert f"`{field}`" in guide
         assert "--no-save" in guide
         assert "already_checked_in" in guide
 

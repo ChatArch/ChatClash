@@ -22,6 +22,8 @@ On Linux, `install --daemon` writes/enables a user unit without starting it. Wit
 
 ## Refresh a subscription {#subscription}
 
+`sub update` downloads the configured subscription and refreshes local YAML. It never imports links from an account page or resets a provider URL. To check for primary and backup links on the XMRth account page without downloading the subscription, use [`provider subscription`](provider.md).
+
 ```bash
 chatclash sub status -I
 chatclash sub update -I

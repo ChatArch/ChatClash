@@ -25,7 +25,8 @@ chatclash
 │   ├── checkin [--json] [--interactive]  # Check in once; an explicit already-checked-in result also succeeds.
 │   ├── login [--credentials-file CREDENTIALS-FILE] [--email-env EMAIL-ENV] [--password-env PASSWORD-ENV] [--otp-env OTP-ENV] [--no-save] [--json] [--interactive]  # Establish a fresh session using account credentials.
 │   ├── logout [--json] [--interactive]  # Remove the selected local session; leave its credentials configured.
-│   └── status [--json] [--interactive]  # Verify the selected account's saved session online.
+│   ├── status [--json] [--interactive]  # Verify the selected account's saved session online.
+│   └── subscription [--json] [--interactive]  # Check XMRth subscription link availability without printing or fetching links.
 ├── proxy [--interactive]  # Show and update local proxy endpoint settings.
 │   ├── env [--no-mask] [--shell SHELL-NAME] [--persist] [--restore] [--dry-run] [--interactive]  # Print shell proxy environment exports.
 │   ├── set [--http-port HTTP-PORT-VALUE] [--socks-port SOCKS-PORT-VALUE] [--controller-port CONTROLLER-PORT-VALUE] [--bind-host BIND-HOST] [--proxy-host PROXY-HOST-VALUE] [--dry-run] [--yes] [--interactive]  # Update local proxy listener settings and re-render active config.
@@ -57,7 +58,7 @@ chatclash
 | --- | --- |
 | [安装和配置引擎](installation.md) | `setup`、`init` |
 | [管理代理和订阅](operations.md) | `status`、`proxy`、`mihomo`、`sub` |
-| [管理 SSPanel 账号和签到](provider.md) | `provider` |
+| [管理 SSPanel 账号、查询订阅入口和签到](provider.md) | `provider` |
 
 ## 更新规则
 

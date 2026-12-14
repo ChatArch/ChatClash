@@ -8,7 +8,7 @@ Usage: install.sh [--dry-run] [--no-start] [-i|-I] [--url-env NAME]
                   [--proxy-auth-env NAME] [--subconverter-url-env NAME]
                   [--home PATH|--home-env NAME] [--daemon|--no-daemon]
 
-Installs uv, managed Python, and chatclash==0.1.12 in a dedicated ChatArch venv,
+Installs uv, managed Python, and chatclash==0.1.13 in a dedicated ChatArch venv,
 then runs that venv's clash setup with the supplied options. Linux only.
 Download this script, then run it with terminal stdin for interactive secrets.
 EOF
@@ -46,7 +46,7 @@ cli="$venv/bin/clash"
 if [[ "$dry_run" == true ]]; then
   printf 'ChatArch home: %s\n' "$arch_home"
   printf 'Plan: install uv in %s/bin if missing; install managed Python 3.12 in %s/python.\n' "$arch_home" "$arch_home"
-  printf 'Plan: create %s if missing; install chatclash==0.1.12; run %s setup.\n' "$venv" "$cli"
+  printf 'Plan: create %s if missing; install chatclash==0.1.13; run %s setup.\n' "$venv" "$cli"
   printf 'Setup plan: show effective ChatEnv values; initialize only missing local config; install missing Mihomo; refresh and validate subscription; %s.\n' "$(if [[ " ${setup_args[*]} " == *' --no-start '* ]]; then printf 'leave runtime stopped'; else printf 'start runtime'; fi)"
   printf 'Dry run only: no downloads, writes, or runtime processes.\n'
   exit 0
@@ -73,7 +73,7 @@ if [[ ! -x "$venv/bin/python" ]]; then
   fi
   UV_PYTHON_INSTALL_DIR="$arch_home/python" UV_CACHE_DIR="$arch_home/cache/uv" "$uv_bin" venv --python 3.12 "$venv"
 fi
-UV_PYTHON_INSTALL_DIR="$arch_home/python" UV_CACHE_DIR="$arch_home/cache/uv" "$uv_bin" pip install --python "$venv/bin/python" 'chatclash==0.1.12'
+UV_PYTHON_INSTALL_DIR="$arch_home/python" UV_CACHE_DIR="$arch_home/cache/uv" "$uv_bin" pip install --python "$venv/bin/python" 'chatclash==0.1.13'
 UV_PYTHON_INSTALL_DIR="$arch_home/python" UV_CACHE_DIR="$arch_home/cache/uv" "$uv_bin" pip check --python "$venv/bin/python"
 if [[ ! -x "$cli" ]]; then
   printf 'Installed clash launcher is missing: %s\n' "$cli" >&2; exit 1

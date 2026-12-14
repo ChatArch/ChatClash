@@ -37,6 +37,11 @@ class ChatClashConfig(BaseEnvConfig):
         "CHATCLASH_PROVIDER_URL",
         desc="HTTPS origin of an SSPanel-compatible subscription provider.",
     )
+    CHATCLASH_PROVIDER_PROXY = EnvField(
+        "CHATCLASH_PROVIDER_PROXY",
+        desc="Provider proxy for this profile only. Use local or an authenticated private IPv4 HTTP endpoint.",
+        is_sensitive=True,
+    )
     CHATCLASH_PROVIDER_EMAIL = EnvField(
         "CHATCLASH_PROVIDER_EMAIL",
         desc="Subscription provider account email.",

@@ -2,6 +2,7 @@
 
 ## 0.1.13 - 2026-12-15
 
+- 命名账号配置可用 `CHATCLASH_PROVIDER_PROXY` 选择本机代理或同一配置中明确指定的认证内网代理。
 - 新增 `chatclash provider -e xmrth subscription --json -I`。复用已保存的会话读取 XMRth 账号页，仅报告登录状态和 Clash Neo 主备入口是否存在，不显示或访问订阅链接。
 - Python 的 `ProviderAccount("xmrth").subscription_links()` 可在进程内读取主链接和可选的备用链接。查询不会写回会话、更新本机 YAML 或重置服务商链接。
 - 最低依赖升至 ChatEnv 0.2.17。`chatenv test -t xmrth` 只检查同名配置和现有会话，不自动登录或签到。`chatenv test -t chatclash` 仍检查代理。

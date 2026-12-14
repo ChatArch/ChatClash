@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import http.cookiejar
 import http.client
 import json
@@ -63,6 +64,22 @@ def _same_origin(url: str, origin: str) -> bool:
         return normalize_base_url(urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, "", "", ""))) == origin
     except (ProviderError, ValueError):
         return False
+
+
+class _ExplicitHTTPSProxy(urllib.request.ProxyHandler):
+    """A selected profile route must not fall back to direct access via NO_PROXY."""
+
+    def proxy_open(self, req, proxy, type):
+        parsed = urllib.parse.urlsplit(proxy)
+        if type != "https" or req.type != "https" or parsed.scheme != "http" or not parsed.hostname or not parsed.port:
+            raise ProviderError("Invalid provider proxy.")
+        req.set_proxy(f"{parsed.hostname}:{parsed.port}", "http")
+        if parsed.username and parsed.password:
+            user = urllib.parse.unquote(parsed.username)
+            password = urllib.parse.unquote(parsed.password)
+            auth = base64.b64encode(f"{user}:{password}".encode()).decode("ascii")
+            # HTTPSHandler moves this to the CONNECT tunnel, never the origin.
+            req.add_unredirected_header("Proxy-Authorization", "Basic " + auth)
 
 
 class _OriginRedirect(urllib.request.HTTPRedirectHandler):
@@ -360,7 +377,8 @@ def _neo_link(page: _Page, menu: str) -> str | None:
 class SSPanelClient:
     """An origin-scoped SSPanel client; credentials and cookies have no repr output."""
 
-    def __init__(self, base_url: str = "https://xmrth.lol", timeout: float = 20, cookies: list[dict] | None = None):
+    def __init__(self, base_url: str = "https://xmrth.lol", timeout: float = 20,
+                 cookies: list[dict] | None = None, *, https_proxy: str | None = None):
         self.base_url = normalize_base_url(base_url)
         if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 120:
             raise ProviderError("Provider timeout must be between zero and 120 seconds.")
@@ -369,7 +387,10 @@ class SSPanelClient:
         self._cookies = http.cookiejar.CookieJar(_HostCookiePolicy(self._host))
         if cookies is not None:
             self._import_cookies(cookies)
-        self._opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self._cookies), _OriginRedirect(self.base_url))
+        handlers = [urllib.request.HTTPCookieProcessor(self._cookies), _OriginRedirect(self.base_url)]
+        if https_proxy:
+            handlers.append(_ExplicitHTTPSProxy({"https": https_proxy}))
+        self._opener = urllib.request.build_opener(*handlers)
 
     def _import_cookies(self, cookies: list[dict]) -> None:
         try:

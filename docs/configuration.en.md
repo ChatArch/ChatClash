@@ -17,6 +17,7 @@ The provider aliases `chatclash` and `clash` share the lowercase `chatclash` sto
 | `CHATCLASH_PROXY_AUTH` | None; `user:password`, required for a LAN/non-loopback listener | Yes |
 | `CHATCLASH_SUBCONVERTER_URL` | None; optional converter base URL | No, but do not embed secrets |
 | `CHATCLASH_PROVIDER_URL` | Provider HTTPS origin, defaults to XMRth | No |
+| `CHATCLASH_PROVIDER_PROXY` | Optional HTTP route for a named provider account | Yes |
 | `CHATCLASH_PROVIDER_EMAIL` | Provider account email | Yes |
 | `CHATCLASH_PROVIDER_PASSWORD` | Provider login password | Yes |
 
@@ -25,6 +26,15 @@ The provider aliases `chatclash` and `clash` share the lowercase `chatclash` sto
 Local proxy configuration precedence is **process `CHATCLASH_*` environment > active ChatEnv profile > defaults**; explicit options supported by a command apply to that operation. Home paths expand `~`. Changing `CHATARCH_HOME` does not override an explicitly stored `CHATCLASH_HOME` in the active profile.
 
 The default active file is `~/.chatarch/envs/chatclash/.env`; named profiles are `NAME.env` in the same directory. A custom `CHATARCH_HOME` also relocates ChatEnv's storage root. Manage these through ChatEnv, and never copy secrets into a source repository or public documentation.
+
+### Selecting a route for one account
+
+Set `CHATCLASH_PROVIDER_PROXY` only in the named account profile that needs a specific route. An empty value keeps the system network settings. Login, session checks, subscription discovery and check-in share this setting for the configured site.
+
+- `local` uses the loopback HTTP port in `chatclash/config.yaml` under the selected ChatArch home and proxy authentication from the active ChatClash profile. A conflicting active runtime directory stops the request. Account credentials always come from the named profile.
+- For a private proxy, use `http://<private IPv4>:<port>` with an RFC 1918 address. Store `user:password` separately in `CHATCLASH_PROXY_AUTH` in the **same named profile**. Use a trusted network and proxy because HTTP proxy authentication depends on transport protection. Keep credentials out of the URL.
+
+This selection leaves the active configuration, subscription and running proxy unchanged. Restrict the account profile to its owner.
 
 ## Initialization and automation {#initialize}
 

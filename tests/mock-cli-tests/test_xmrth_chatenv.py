@@ -102,3 +102,128 @@ def test_chatenv_never_falls_back_or_reauthenticates(account, monkeypatch, mode)
     assert result.exit_code != 0 and "OK XMRth" not in result.output
     safe_output(result)
     assert not calls and before == fingerprint(root)
+
+
+def configure_local_proxy(root, mode="local", host="127.0.0.1"):
+    store = EnvStore(root / "envs")
+    values = store.load_profile(ChatClashConfig, "xmrth")
+    store.save_profile(ChatClashConfig, "xmrth", {**values, "CHATCLASH_PROVIDER_PROXY": mode})
+    store.save_active(ChatClashConfig, {"CHATCLASH_PROXY_AUTH": "fixture:private@local"})
+    (root / "chatclash").mkdir()
+    (root / "chatclash/config.yaml").write_text(f"proxy_host: {host}\nhttp_port: 12345\n")
+
+
+def test_explicit_local_proxy_uses_selected_home_only(account, monkeypatch):
+    import urllib.request
+    from chatclash.provider_store import ProviderAccount
+
+    root, calls = account
+    configure_local_proxy(root)
+    monkeypatch.setenv("CHATCLASH_PROXY_AUTH", "wrong:token")
+    monkeypatch.setenv("CHATCLASH_HOME", str(root / "ignored"))
+    monkeypatch.setenv("https_proxy", "http://example.invalid")
+    before = fingerprint(root)
+    client, _ = ProviderAccount("xmrth", home=root)._client()
+    proxies = [h.proxies for h in client._opener.handlers if isinstance(h, urllib.request.ProxyHandler)]
+    assert proxies == [{"https": "http://fixture:private%40local@127.0.0.1:12345"}]
+    result = CliRunner().invoke(chatenv, ["--home", str(root), "test", "-t", "xmrth", "-I"])
+    assert result.exit_code == 0 and "private" not in result.output
+    assert calls == [(ORIGIN, "/user", None)] and fingerprint(root) == before
+
+
+@pytest.mark.parametrize("mode,host", [("http://untrusted.invalid", "127.0.0.1"), ("local", "not-local.example")])
+def test_rejects_remote_proxy_and_unrecognized_modes(account, mode, host):
+    root, calls = account
+    configure_local_proxy(root, mode, host)
+    result = CliRunner().invoke(chatenv, ["--home", str(root), "test", "-t", "xmrth", "-I"])
+    assert result.exit_code != 0 and not calls
+    assert "untrusted" not in result.output and "private" not in result.output
+
+
+def test_lan_proxy_uses_only_explicit_profile_authentication(account, monkeypatch):
+    from chatclash.provider_store import ProviderAccount
+
+    root, calls = account
+    configure_local_proxy(root, "http://192.168.1.50:8080")
+    monkeypatch.setenv("CHATCLASH_PROXY_AUTH", "ambient:wrong")
+    args = ["--home", str(root), "test", "-t", "xmrth", "-I"]
+    missing = CliRunner().invoke(chatenv, args)
+    assert missing.exit_code != 0 and not calls
+    store = EnvStore(root / "envs")
+    values = store.load_profile(ChatClashConfig, "xmrth")
+    store.save_profile(ChatClashConfig, "xmrth", {**values, "CHATCLASH_PROXY_AUTH": "test:isolated@a:b"})
+    provider = ProviderAccount("xmrth", home=root)
+    assert provider._provider_proxy() == "http://test:isolated%40a%3Ab@192.168.1.50:8080"
+    assert "isolated" not in repr(provider.config)
+    assert not ProviderAccount("xmrth", base_url="https://example.test", home=root)._proxy
+    before = fingerprint(root)
+    result = CliRunner().invoke(chatenv, args)
+    assert result.exit_code == 0 and calls == [(ORIGIN, "/user", None)]
+    assert fingerprint(root) == before
+    assert not any(word in result.output for word in ("isolated", "ambient", "192.168.", "private"))
+    safe_output(result)
+
+
+@pytest.mark.parametrize("bad", [
+    "http://127.0.0.1:8080", "http://203.0.113.5:443", "https://192.168.1.2:9090",
+    "http://user:secret@192.168.1.1:80", "http://192.168.1.1:80/path", "http://192.168.1.1:0",
+    "http://169.254.0.1:8080", "http://[::1]:80", "http://192.168.1.2:80?key=secret",
+])
+def test_rejects_invalid_lan_endpoint_without_echo(account, bad):
+    root, calls = account
+    configure_local_proxy(root, bad)
+    store = EnvStore(root / "envs")
+    values = store.load_profile(ChatClashConfig, "xmrth")
+    store.save_profile(ChatClashConfig, "xmrth", {**values, "CHATCLASH_PROXY_AUTH": "test:secret"})
+    result = CliRunner().invoke(chatenv, ["--home", str(root), "test", "-t", "xmrth", "-I"])
+    assert result.exit_code != 0 and not calls
+    assert "secret" not in result.output and bad not in result.output
+
+
+@pytest.mark.parametrize("exclude", ["*", "xmrth.lol", "localhost"])
+def test_explicit_route_uses_connect_even_with_ambient_exclusions(tmp_path, monkeypatch, exclude):
+    import base64
+    import http.client
+    from chatclash.provider import ProviderError
+    from chatclash.provider_store import ProviderAccount
+
+    configure_local_proxy(tmp_path)
+    calls = []
+    monkeypatch.setenv("no_proxy", exclude)
+    monkeypatch.setenv("NO_PROXY", exclude)
+
+    class Connection(http.client.HTTPSConnection):
+        debuglevel = 0
+
+        def set_debuglevel(self, level):
+            pass
+
+        def __init__(self, host, *args, **kwargs):
+            calls.append(("connect", host))
+
+        def set_tunnel(self, host, headers):
+            calls.append(("tunnel", host, headers))
+
+        def request(self, method, path, body, headers, **kwargs):
+            assert "proxy-authorization" not in {key.lower() for key in headers}
+            calls.append((method, path))
+            raise OSError("offline")
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(http.client, "HTTPSConnection", Connection)
+    with pytest.raises(ProviderError, match="connection failed"):
+        ProviderAccount("xmrth", home=tmp_path)._new_client().subscription_links()
+    expected = base64.b64encode(b"fixture:private@local").decode()
+    assert calls == [("connect", "127.0.0.1:12345"),
+                     ("tunnel", "xmrth.lol", {"Proxy-Authorization": "Basic " + expected}), ("GET", "/user")]
+
+
+def test_local_proxy_rejects_conflicting_active_runtime_root(account):
+    root, calls = account
+    configure_local_proxy(root)
+    store = EnvStore(root / "envs")
+    store.save_active(ChatClashConfig, {"CHATCLASH_HOME": str(root / "elsewhere"), "CHATCLASH_PROXY_AUTH": "user:secret"})
+    result = CliRunner().invoke(chatenv, ["--home", str(root), "test", "-t", "xmrth", "-I"])
+    assert result.exit_code != 0 and not calls and "secret" not in result.output

@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from ipaddress import IPv4Address, IPv4Network
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Any
+from urllib.parse import quote, urlsplit
 
 from chatenv import EnvStore, TokenStore, get_paths
 from chatenv.tokens import normalize_token_profile
@@ -55,6 +57,8 @@ class ProviderAccount:
         configured_url = normalize_base_url(values.get(URL_KEY) or DEFAULT_PROVIDER_URL)
         selected_url = normalize_base_url(base_url or configured_url)
         same_provider = selected_url == configured_url
+        self._proxy = values.get("CHATCLASH_PROVIDER_PROXY", "") if same_provider else ""
+        self._proxy_auth = values.get("CHATCLASH_PROXY_AUTH", "") if self._proxy and self._proxy != "local" else ""
         self.config = ProviderProfile(
             name=self.profile,
             base_url=selected_url,
@@ -97,6 +101,52 @@ class ProviderAccount:
             "password": values.get(PASSWORD_KEY) or values.get("password") or "",
         }
 
+    def _provider_proxy(self) -> str:
+        """Resolve an explicit profile route without changing global proxy settings."""
+        if not self.config.base_url.startswith("https://"):
+            raise ProviderError("Provider proxy requires an HTTPS provider.")
+        try:
+            if self._proxy == "local":
+                from .utils import load_yaml_file
+
+                root = self.env_store.envs_dir.parent / "chatclash"
+                config = load_yaml_file(root / "config.yaml")
+                if config.get("proxy_host", "127.0.0.1") not in ("localhost", "127.0.0.1"):
+                    raise ValueError
+                host, port = "127.0.0.1", config.get("http_port")
+                active = self.env_store.load_path(self.env_store.active_path(ChatClashConfig), interpolate=False)
+                configured = active.get("CHATCLASH_HOME")
+                if configured and Path(configured).expanduser().resolve() != root.resolve():
+                    raise ValueError
+                auth = active.get("CHATCLASH_PROXY_AUTH", "")
+            else:
+                # A LAN route must carry its own profile-local authentication.
+                # Never send the active proxy's credentials to another listener.
+                parsed = urlsplit(self._proxy)
+                host, port = parsed.hostname, parsed.port
+                if self._proxy != f"http://{host}:{port}" or not self._proxy_auth:
+                    raise ValueError
+                address = IPv4Address(host)
+                if not any(address in IPv4Network(net) for net in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16")):
+                    raise ValueError
+                auth = self._proxy_auth
+            if type(port) is not int or not 0 < port <= 65535:
+                raise ValueError
+            prefix = ""
+            if auth:
+                user, _, password = auth.partition(":")
+                if not user or not password or any(ord(c) < 32 or ord(c) == 127 for c in auth):
+                    raise ValueError
+                prefix = f"{quote(user, safe='')}:{quote(password, safe='')}@"
+            return f"http://{prefix}{host}:{port}"
+        except Exception:
+            raise ProviderError("Check the named provider proxy settings.") from None
+
+    def _new_client(self, **options) -> SSPanelClient:
+        if self._proxy:
+            options["https_proxy"] = self._provider_proxy()
+        return SSPanelClient(self.config.base_url, timeout=self.timeout, **options)
+
     def _client(self) -> tuple[SSPanelClient, dict[str, Any]]:
         payload = self.token_store.read(SERVICE, self.profile)
         values = payload.get("values")
@@ -106,7 +156,7 @@ class ProviderAccount:
             raise AuthenticationError("Saved session belongs to a different provider. Log in again.")
         if self.config.email and values.get("account") != self.config.email:
             raise AuthenticationError("Saved session belongs to a different account. Log in again.")
-        return SSPanelClient(self.config.base_url, timeout=self.timeout, cookies=values["cookies"]), values
+        return self._new_client(cookies=values["cookies"]), values
 
     def _save_session(self, client: SSPanelClient, *, email: str, source: str) -> None:
         self.token_store.write(
@@ -121,7 +171,7 @@ class ProviderAccount:
     def login(self, email: str, password: str, *, otp: str | None = None, save: bool = True) -> dict[str, Any]:
         if not email.strip() or not password:
             raise ProviderError("Provider email and password are required.")
-        client = SSPanelClient(self.config.base_url, timeout=self.timeout)
+        client = self._new_client()
         result = client.login(email, password, otp=otp)
         if save:
             values = self._profile_values()
